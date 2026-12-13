@@ -3883,16 +3883,23 @@
         }
     }
 
-    function fitSelfServiceModal() {
+    let lastLayoutWidth = 0;
+
+    function fitSelfServiceModal(force = false) {
         const modal = document.getElementById('modal-self-service');
         if (!modal) return;
         const content = modal.querySelector('.ss-modal-content');
         if (!content) return;
 
-        // Always compute scale from layout viewport (window.innerWidth/Height) so opening
-        // the mobile keyboard never shrinks the popup horizontally.
         const winW = window.innerWidth;
-        const winH = window.innerHeight;
+        // Ignore virtual-keyboard height-only resizes so the popup stays 100% identical
+        // in size and position whether the mobile keypad is open or closed.
+        if (!force && lastLayoutWidth > 0 && Math.abs(winW - lastLayoutWidth) <= 2) {
+            return;
+        }
+        lastLayoutWidth = winW;
+
+        const winH = Math.max(window.innerHeight, document.documentElement.clientHeight || 0);
         const HALF_DESKTOP_W = 660;
         const HALF_DESKTOP_H = 1020;
 
@@ -3903,44 +3910,15 @@
 
             content.classList.add('is-desktop-scaled');
             content.style.setProperty('--ss-scale', String(scale));
-
-            // Keep modal anchored cleanly inside the visible area above the mobile keyboard
-            // so iOS Safari never pushes the popup off the top of the screen when typing.
-            const vv = window.visualViewport;
-            const vpH = vv ? vv.height : winH;
-            const vpTop = vv ? vv.offsetTop : 0;
-            const keyboardOpen = vv && (winH - vv.height > 100);
-
-            if (keyboardOpen) {
-                modal.style.top = `${Math.max(0, Math.round(vpTop))}px`;
-                modal.style.height = `${Math.round(vpH)}px`;
-                const fitContentH = Math.max(420, Math.min(HALF_DESKTOP_H, Math.floor((vpH - 20) / scale)));
-                content.style.setProperty('--ss-scaled-h', `${fitContentH}px`);
-            } else {
-                modal.style.top = `${Math.max(0, Math.round(vpTop))}px`;
-                modal.style.height = vv ? `${Math.round(vpH)}px` : '';
-                content.style.setProperty('--ss-scaled-h', `${HALF_DESKTOP_H}px`);
-            }
+            content.style.setProperty('--ss-scaled-h', `${HALF_DESKTOP_H}px`);
+            modal.style.top = '0px';
+            modal.style.height = `${Math.round(winH)}px`;
         } else {
             content.classList.remove('is-desktop-scaled');
             content.style.removeProperty('--ss-scale');
             content.style.removeProperty('--ss-scaled-h');
             modal.style.top = '';
             modal.style.height = '';
-        }
-    }
-
-    function scrollInputIntoModalBody(target) {
-        const modal = document.getElementById('modal-self-service');
-        const body = document.getElementById('ss-modal-body');
-        if (!modal || !body || !target || !body.contains(target)) return;
-        const content = modal.querySelector('.ss-modal-content');
-        const scale = (content && parseFloat(content.style.getPropertyValue('--ss-scale'))) || 1;
-        const bodyRect = body.getBoundingClientRect();
-        const targetRect = target.getBoundingClientRect();
-        const deltaVisual = (targetRect.top + targetRect.height / 2) - (bodyRect.top + bodyRect.height / 2);
-        if (Math.abs(deltaVisual) > 12) {
-            body.scrollTop += deltaVisual / scale;
         }
     }
 
@@ -3952,7 +3930,7 @@
         state.successMsg = '';
         state.showMyDrawer = false;
         lockBodyScrollForModal();
-        fitSelfServiceModal();
+        fitSelfServiceModal(true);
         modal.classList.add('active');
         loadAvailabilityAndMyBookings();
     }
@@ -4022,32 +4000,9 @@
             });
         }
 
-        window.addEventListener('resize', fitSelfServiceModal);
-        if (window.visualViewport) {
-            window.visualViewport.addEventListener('resize', fitSelfServiceModal);
-            window.visualViewport.addEventListener('scroll', fitSelfServiceModal);
-        }
-        modal.addEventListener('focusin', (e) => {
-            if (!state.isOpen || window.innerWidth >= 780) return;
-            const target = e.target;
-            if (!target || !target.matches || !target.matches('input, textarea, select')) return;
-            // Re-sync after iOS keyboard animates up, and scroll ONLY inside #ss-modal-body
-            // (never call scrollIntoView, which pushes the entire iOS visual viewport upward).
-            [100, 320].forEach(delay => {
-                setTimeout(() => {
-                    if (!state.isOpen) return;
-                    fitSelfServiceModal();
-                    scrollInputIntoModalBody(target);
-                }, delay);
-            });
-        });
-        modal.addEventListener('focusout', () => {
-            if (!state.isOpen || window.innerWidth >= 780) return;
-            setTimeout(() => {
-                if (state.isOpen) fitSelfServiceModal();
-            }, 150);
-        });
-        fitSelfServiceModal();
+        window.addEventListener('resize', () => fitSelfServiceModal(false));
+        window.addEventListener('orientationchange', () => setTimeout(() => fitSelfServiceModal(true), 200));
+        fitSelfServiceModal(true);
 
         // Auto-open campaign if user arrived via 1-Click Magic Link (?code=...&token=...)
         const params = new URLSearchParams(window.location.search);
