@@ -3351,11 +3351,6 @@
                         <strong>แคมเปญของคุณอยู่ระหว่างการตรวจสอบจากทีมงาน Bare Minimum</strong>
                         <span>เราได้รับข้อมูลแคมเปญของคุณครบถ้วนแล้ว เมื่อทีมงานยืนยันเรียบร้อย สถานะจะอัปเดตเป็น <strong>Confirmed</strong> พร้อมขึ้นจอในวันที่ ${escapeHtml(formatThaiDate(b.start_date, false))} ทันที</span>
                         ${reviewNotes ? `<div style="margin-top:0.55rem;padding:0.5rem 0.75rem;border-radius:10px;background:rgba(255,255,255,0.12);color:#ffffff;"><strong>หมายเหตุจากทีมงาน:</strong> ${escapeHtml(reviewNotes)}</div>` : ''}
-                        <div style="margin-top:0.85rem;">
-                            <button type="button" class="btn btn-sm" data-ss-print-receipt style="background:#ffffff;color:#065f46;border:none;font-weight:700;padding:0.5rem 1.05rem;border-radius:999px;cursor:pointer;">
-                                <i class="fas fa-receipt"></i> ดาวน์โหลดใบเสร็จรับเงิน (PDF)
-                            </button>
-                        </div>
                     </div>
                 </div>
             `;
