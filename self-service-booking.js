@@ -1029,8 +1029,16 @@
         return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
     }
 
+    function isPaymentLocked(b) {
+        return Boolean(b && (b.payment_confirmed || getCustomerCampaignStatus(b).key === 'confirmed'));
+    }
+
+    function isVideoLocked(b) {
+        return Boolean(b && (b.video_confirmed || getCustomerCampaignStatus(b).key === 'confirmed'));
+    }
+
     function startEditPayment(b) {
-        if (!b || getCustomerCampaignStatus(b).key === 'confirmed') return;
+        if (!b || isPaymentLocked(b)) return;
         const payments = Array.isArray(b.payments) ? b.payments : [];
         const latest = payments[0];
         if (!latest) return;
@@ -1052,8 +1060,8 @@
     async function handleSubmitPayment() {
         const item = getActiveItem();
         if (!item) return;
-        if (getCustomerCampaignStatus(item.booking).key === 'confirmed') {
-            state.errorMsg = 'แคมเปญนี้ได้รับการยืนยันแล้ว ไม่สามารถแก้ไขหลักฐานการชำระเงินได้';
+        if (isPaymentLocked(item.booking)) {
+            state.errorMsg = 'หลักฐานการชำระเงินได้รับการยืนยันจากทีมงานแล้ว ไม่สามารถแก้ไขได้';
             state.editingPaymentId = 0;
             render();
             return;
@@ -1126,8 +1134,8 @@
     async function handleDeletePayment(paymentId) {
         const item = getActiveItem();
         if (!item) return;
-        if (getCustomerCampaignStatus(item.booking).key === 'confirmed') {
-            state.errorMsg = 'แคมเปญนี้ได้รับการยืนยันแล้ว ไม่สามารถลบหลักฐานการชำระเงินได้';
+        if (isPaymentLocked(item.booking)) {
+            state.errorMsg = 'หลักฐานการชำระเงินได้รับการยืนยันจากทีมงานแล้ว ไม่สามารถลบได้';
             state.confirmDeletePaymentId = 0;
             render();
             return;
@@ -1172,8 +1180,8 @@
     async function handleDeleteVideo() {
         const item = getActiveItem();
         if (!item) return;
-        if (getCustomerCampaignStatus(item.booking).key === 'confirmed') {
-            state.errorMsg = 'แคมเปญนี้ได้รับการยืนยันแล้ว ไม่สามารถลบวิดีโอโฆษณาได้';
+        if (isVideoLocked(item.booking)) {
+            state.errorMsg = 'วิดีโอโฆษณาได้รับการยืนยันจากทีมงานแล้ว ไม่สามารถลบได้';
             state.confirmDeleteVideo = false;
             render();
             return;
@@ -1216,6 +1224,11 @@
     async function handleSaveVideo() {
         const item = getActiveItem();
         if (!item) return;
+        if (isVideoLocked(item.booking)) {
+            state.errorMsg = 'วิดีโอโฆษณาได้รับการยืนยันจากทีมงานแล้ว ไม่สามารถแก้ไขได้';
+            render();
+            return;
+        }
         if (!state.videoDraftURL) {
             state.errorMsg = 'กรุณาเลือกไฟล์วิดีโอเพื่ออัปโหลดก่อน';
             render();
@@ -3040,7 +3053,7 @@
 
                 <!-- Right: Slip Upload Form -->
                 <div class="ss-card-simple">
-                    ${(getCustomerCampaignStatus(b).key !== 'confirmed' && (b.payment_status !== 'paid' || state.editingPaymentId > 0)) ? `
+                    ${(!isPaymentLocked(b) && (b.payment_status !== 'paid' || state.editingPaymentId > 0)) ? `
                         <div class="ss-card-simple-title">${state.editingPaymentId > 0 ? 'แก้ไขหลักฐานการชำระเงิน' : (b.payment_status === 'deposit' ? 'แนบหลักฐานการชำระเงินส่วนที่เหลือ' : 'แนบหลักฐานการชำระเงินเต็มจำนวน')}</div>
 
                         <div class="ss-upload-hero">
@@ -3092,14 +3105,16 @@
                         </div>
                     ` : `
                         <div class="ss-paid-banner">
-                            <i class="fas fa-check-circle"></i>
+                            <i class="${isPaymentLocked(b) ? 'fas fa-lock' : 'fas fa-check-circle'}"></i>
                             ${getCustomerCampaignStatus(b).key === 'confirmed'
                 ? 'แคมเปญของคุณได้รับการยืนยัน (Confirmed) เรียบร้อยแล้ว'
-                : getCustomerCampaignStatus(b).key === 'pending'
-                    ? 'ส่งหลักฐานการชำระเงินและวิดีโอครบแล้ว — สถานะ: Pending (รอทีมงานยืนยัน)'
-                    : 'ส่งหลักฐานการชำระเงินแล้ว! ขั้นตอนต่อไป: อัปโหลดวิดีโอโฆษณา 15 วินาทีใน Step 3'}
+                : b.payment_confirmed
+                    ? 'หลักฐานการชำระเงินของคุณได้รับการยืนยันจากทีมงานเรียบร้อยแล้ว — ไม่สามารถแก้ไขหรือลบได้'
+                    : getCustomerCampaignStatus(b).key === 'pending'
+                        ? 'ส่งหลักฐานการชำระเงินและวิดีโอครบแล้ว — สถานะ: Pending (รอทีมงานยืนยัน)'
+                        : 'ส่งหลักฐานการชำระเงินแล้ว! ขั้นตอนต่อไป: อัปโหลดวิดีโอโฆษณา 15 วินาทีใน Step 3'}
                         </div>
-                        ${getCustomerCampaignStatus(b).key !== 'confirmed' && payments.length > 0 ? `
+                        ${!isPaymentLocked(b) && payments.length > 0 ? `
                             <div style="display:flex;gap:0.5rem;margin-top:0.65rem;flex-wrap:wrap;">
                                 <button type="button" class="ss-btn-ghost" id="ss-edit-payment-btn" style="flex:1;">
                                     <i class="fas fa-pen"></i> แก้ไขหลักฐานการชำระเงิน
@@ -3216,10 +3231,12 @@
 
                 <!-- Right: Upload Control -->
                 <div class="ss-card-simple">
-                    ${getCustomerCampaignStatus(b).key === 'confirmed' ? `
+                    ${isVideoLocked(b) ? `
                         <div class="ss-paid-banner">
                             <i class="fas fa-lock"></i>
-                            แคมเปญได้รับการยืนยัน (Confirmed) เรียบร้อยแล้ว — ไม่สามารถแก้ไขไฟล์วิดีโอได้ หากต้องการเปลี่ยนแปลงกรุณาติดต่อทีมงาน Bare Minimum
+                            ${getCustomerCampaignStatus(b).key === 'confirmed'
+                        ? 'แคมเปญได้รับการยืนยัน (Confirmed) เรียบร้อยแล้ว — ไม่สามารถแก้ไขไฟล์วิดีโอได้ หากต้องการเปลี่ยนแปลงกรุณาติดต่อทีมงาน Bare Minimum'
+                        : 'วิดีโอโฆษณาของคุณได้รับการยืนยันจากทีมงานเรียบร้อยแล้ว — ไม่สามารถแก้ไขหรือลบไฟล์วิดีโอได้ หากต้องการเปลี่ยนแปลงกรุณาติดต่อทีมงาน Bare Minimum'}
                         </div>
                         ${b.video_ad_notes ? `
                             <div class="ss-field" style="margin-top: 0.9rem;">
@@ -3228,7 +3245,7 @@
                             </div>
                         ` : ''}
                         <button type="button" class="btn btn-primary btn-full" style="margin-top: 1rem;" data-ss-goto="4">
-                            ดูสถานะแคมเปญ &amp; ใบเสร็จรับเงิน →
+                            ${getCustomerCampaignStatus(b).key === 'confirmed' ? 'ดูสถานะแคมเปญ &amp; ใบเสร็จรับเงิน →' : 'ดูสถานะแคมเปญ (Your Campaign Status) →'}
                         </button>
                     ` : `
                         ${videoReady ? `
@@ -3328,6 +3345,8 @@
                 </div>
             `;
         } else if (custStatus.key === 'issue') {
+            const canEditVideo = !isVideoLocked(b);
+            const canEditPayment = !isPaymentLocked(b);
             statusBannerHtml = `
                 <div class="ss-golive-box" style="margin-top:0;margin-bottom:1rem;background:#fef2f2;border-color:#fca5a5;color:#991b1b;">
                     <i class="fas fa-exclamation-triangle" style="color:#dc2626;"></i>
@@ -3335,10 +3354,11 @@
                         <span class="ss-pill" style="background:#fee2e2;color:#b91c1c;margin-bottom:0.45rem;">Issue Found</span>
                         <strong style="color:#991b1b;">พบปัญหาที่ต้องแก้ไขก่อนนำแคมเปญขึ้นจอ</strong>
                         <span>${escapeHtml(reviewNotes || 'ทีมงานตรวจพบข้อมูลหรือไฟล์ที่ต้องแก้ไข กรุณาตรวจสอบและอัปโหลดใหม่อีกครั้ง หรือติดต่อทีมงานที่ hello@bareminimum.co.th')}</span>
+                        ${(canEditVideo || canEditPayment) ? `
                         <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.75rem;">
-                            <button type="button" class="btn btn-primary btn-sm" data-ss-goto="3">อัปโหลดวิดีโอใหม่ (Step 3)</button>
-                            <button type="button" class="ss-btn-ghost" data-ss-goto="2">ตรวจสอบการชำระเงิน (Step 2)</button>
-                        </div>
+                            ${canEditVideo ? `<button type="button" class="btn btn-primary btn-sm" data-ss-goto="3">อัปโหลดวิดีโอใหม่ (Step 3)</button>` : ''}
+                            ${canEditPayment ? `<button type="button" class="ss-btn-ghost" data-ss-goto="2">ตรวจสอบการชำระเงิน (Step 2)</button>` : ''}
+                        </div>` : ''}
                     </div>
                 </div>
             `;
@@ -3408,7 +3428,7 @@
                 </div>
 
                 <div class="ss-step-footer">
-                    <button type="button" class="ss-btn-ghost" data-ss-goto="3">${custStatus.key === 'confirmed' ? '← ดูรายละเอียดวิดีโอ' : '← กลับไปแก้ไขวิดีโอ'}</button>
+                    <button type="button" class="ss-btn-ghost" data-ss-goto="3">${isVideoLocked(b) ? '← ดูรายละเอียดวิดีโอ' : '← กลับไปแก้ไขวิดีโอ'}</button>
                     <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
                         <button type="button" class="ss-btn-ghost" id="ss-print-quotation-btn-2">
                             <i class="fas fa-file-pdf"></i> ใบเสนอราคา (PDF)
