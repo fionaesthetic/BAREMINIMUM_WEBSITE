@@ -313,6 +313,7 @@
         submittingBooking: false,
 
         // Step 2: Payment form
+        editingPaymentId: 0,
         payType: 'full',
         payAmount: '',
         payWHTAmount: '0',
@@ -483,6 +484,7 @@
         if (!item) return;
         state.activeCode = item.booking.booking_code;
         state.editingCode = '';
+        state.editingPaymentId = 0;
         state.confirmDeleteCode = '';
         state.showMyDrawer = false;
         state.errorMsg = '';
@@ -570,6 +572,7 @@
     function startNewCampaign() {
         state.activeCode = '';
         state.editingCode = '';
+        state.editingPaymentId = 0;
         state.confirmDeleteCode = '';
         state.currentStep = 1;
         state.showMyDrawer = false;
@@ -1012,9 +1015,43 @@
         return data;
     }
 
+    function toDateTimeLocal(isoStr) {
+        if (!isoStr) return nowDateTimeLocal();
+        const d = new Date(isoStr);
+        if (Number.isNaN(d.getTime())) return nowDateTimeLocal();
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function startEditPayment(b) {
+        if (!b || getCustomerCampaignStatus(b).key === 'confirmed') return;
+        const payments = Array.isArray(b.payments) ? b.payments : [];
+        const latest = payments[0];
+        if (!latest) return;
+        state.editingPaymentId = latest.id || 1;
+        state.payType = latest.payment_type === 'remaining' ? 'remaining' : 'full';
+        state.payAmount = String(latest.amount ?? '');
+        state.payWHTAmount = String(latest.wht_amount ?? '0');
+        state.payDateTime = toDateTimeLocal(latest.payment_date);
+        state.paySlipURL = latest.slip_url || '';
+        state.paySlipName = latest.slip_url ? 'หลักฐานการชำระเงินเดิม' : '';
+        state.payWHTDocURL = latest.wht_doc_url || '';
+        state.payWHTDocName = latest.wht_doc_url ? 'หนังสือรับรอง 50 ทวิ เดิม' : '';
+        state.payNotes = latest.notes || '';
+        state.errorMsg = '';
+        state.successMsg = '';
+        render();
+    }
+
     async function handleSubmitPayment() {
         const item = getActiveItem();
         if (!item) return;
+        if (getCustomerCampaignStatus(item.booking).key === 'confirmed') {
+            state.errorMsg = 'แคมเปญนี้ได้รับการยืนยันแล้ว ไม่สามารถแก้ไขหลักฐานการชำระเงินได้';
+            state.editingPaymentId = 0;
+            render();
+            return;
+        }
         const amt = Number(state.payAmount) || 0;
         const whtAmt = Math.max(0, Number(state.payWHTAmount) || 0);
         if (amt <= 0) {
@@ -1034,6 +1071,7 @@
             return;
         }
 
+        const isEditingPay = state.editingPaymentId > 0;
         state.submittingPayment = true;
         state.errorMsg = '';
         state.successMsg = '';
@@ -1041,11 +1079,12 @@
 
         try {
             const res = await fetch(`${getApiBase()}/api/public/sales/payments`, {
-                method: 'POST',
+                method: isEditingPay ? 'PUT' : 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     booking_code: item.booking.booking_code,
                     access_token: item.access_token,
+                    payment_id: isEditingPay ? state.editingPaymentId : 0,
                     payment_type: state.payType,
                     amount: amt,
                     wht_amount: whtAmt,
@@ -1055,16 +1094,21 @@
                     notes: state.payNotes.trim()
                 })
             });
-            const data = await res.json();
+            const data = await safeReadJSON(res);
             if (!res.ok) throw new Error(data.error || 'บันทึกการชำระเงินไม่สำเร็จ');
 
             item.booking = data.booking;
+            state.editingPaymentId = 0;
             prefillPaymentForBooking(data.booking);
             const st = getCustomerCampaignStatus(data.booking);
-            state.successMsg = st.key === 'pending'
-                ? 'รับหลักฐานการชำระเงินเรียบร้อยแล้ว! สถานะแคมเปญของคุณคือ Pending — ทีมงานจะตรวจสอบและยืนยันแคมเปญให้คุณโดยเร็วที่สุด'
-                : 'รับหลักฐานการชำระเงินเรียบร้อยแล้ว! ขั้นตอนต่อไป: อัปโหลดวิดีโอโฆษณา 15 วินาทีใน Step 3';
-            state.currentStep = st.key === 'pending' ? 4 : 3;
+            if (isEditingPay) {
+                state.successMsg = 'แก้ไขหลักฐานการชำระเงินเรียบร้อยแล้ว! ทีมงานจะตรวจสอบหลักฐานใหม่ให้คุณโดยเร็วที่สุด';
+            } else {
+                state.successMsg = st.key === 'pending'
+                    ? 'รับหลักฐานการชำระเงินเรียบร้อยแล้ว! สถานะแคมเปญของคุณคือ Pending — ทีมงานจะตรวจสอบและยืนยันแคมเปญให้คุณโดยเร็วที่สุด'
+                    : 'รับหลักฐานการชำระเงินเรียบร้อยแล้ว! ขั้นตอนต่อไป: อัปโหลดวิดีโอโฆษณา 15 วินาทีใน Step 3';
+                state.currentStep = st.key === 'pending' ? 4 : 3;
+            }
         } catch (err) {
             state.errorMsg = err.message || 'เกิดข้อผิดพลาดในการส่งหลักฐานการชำระเงิน';
         } finally {
@@ -1114,15 +1158,47 @@
         }
     }
 
+    function readThaiInteger(numStr) {
+        const digits = ['ศูนย์', 'หนึ่ง', 'สอง', 'สาม', 'สี่', 'ห้า', 'หก', 'เจ็ด', 'แปด', 'เก้า'];
+        const positions = ['', 'สิบ', 'ร้อย', 'พัน', 'หมื่น', 'แสน', 'ล้าน'];
+        const clean = String(numStr).replace(/^0+/, '');
+        if (!clean) return '';
+        if (clean.length > 6) {
+            return readThaiInteger(clean.slice(0, clean.length - 6)) + 'ล้าน' + readThaiInteger(clean.slice(clean.length - 6));
+        }
+        let out = '';
+        for (let i = 0; i < clean.length; i++) {
+            const d = parseInt(clean[i], 10);
+            const pos = clean.length - i - 1;
+            if (d === 0) continue;
+            if (pos === 0 && d === 1 && clean.length > 1) out += 'เอ็ด';
+            else if (pos === 1 && d === 2) out += 'ยี่สิบ';
+            else if (pos === 1 && d === 1) out += 'สิบ';
+            else out += digits[d] + positions[pos];
+        }
+        return out;
+    }
+
+    function thaiBahtText(amount) {
+        const num = Math.abs(Number(amount || 0));
+        const [intPart, decPart] = num.toFixed(2).split('.');
+        const intText = intPart === '0' ? 'ศูนย์' : readThaiInteger(intPart);
+        if (decPart === '00') return `${intText}บาทถ้วน`;
+        return `${intText}บาท${readThaiInteger(decPart)}สตางค์`;
+    }
+
     // ---- Printable Official Thai Quotation PDF ----
     function openQuotationPrint(booking) {
         if (!booking) return;
         const s = state.settings;
-        const doc = (booking.documents && booking.documents[0]) || {
-            doc_number: booking.booking_code,
-            issue_date: toISO(new Date()),
-            due_date: toISO(addDays(new Date(), Number(s.quotation_validity_days) || 30))
-        };
+        const docs = Array.isArray(booking.documents) ? booking.documents : [];
+        const doc = docs.find(d => d.doc_type === 'quotation_billing' || d.doc_type === 'quotation' || d.doc_type === 'billing_full')
+            || docs[0]
+            || {
+                doc_number: booking.booking_code,
+                issue_date: toISO(new Date()),
+                due_date: toISO(addDays(new Date(), Number(s.quotation_validity_days) || 7))
+            };
         const cust = booking.customer || {};
         const accent = s.doc_accent_color || '#222222';
         const termsHtml = escapeHtml(s.quotation_terms || '1. สล็อตโฆษณาจะได้รับการยืนยันเมื่อได้รับหลักฐานการชำระเงินแล้วเท่านั้น\n2. กรุณาอัปโหลดไฟล์วิดีโอโฆษณา 15 วินาที (9:16 MP4 ไม่มีเสียง) และรอการยืนยันจากทีมงาน Bare Minimum').replace(/\n/g, '<br>');
@@ -1206,6 +1282,129 @@ td{padding:11px 12px;border-bottom:1px solid #e5e7eb;vertical-align:top}.num{tex
 </div></body></html>`;
 
         const win = window.open('', '_blank', 'width=900,height=800');
+        if (win) {
+            win.document.open();
+            win.document.write(html);
+            win.document.close();
+        }
+    }
+
+    // ---- Printable Official Thai Receipt PDF (Available ONLY after Campaign Status is Confirmed) ----
+    function openReceiptPrint(booking) {
+        if (!booking) return;
+        if (getCustomerCampaignStatus(booking).key !== 'confirmed') return;
+        const s = state.settings;
+        const docs = Array.isArray(booking.documents) ? booking.documents : [];
+        const receiptDoc = docs.find(d => d.doc_type === 'receipt_full' || d.doc_type === 'receipt_remaining' || d.doc_type === 'receipt_deposit');
+        const docNumber = (receiptDoc && receiptDoc.doc_number) || `RC-${booking.booking_code}`;
+        const issueDate = (receiptDoc && receiptDoc.issue_date) || toISO(new Date());
+        const cust = booking.customer || {};
+        const accent = s.doc_accent_color || '#222222';
+        const isVAT = Boolean(booking.apply_vat);
+        const titleTH = isVAT ? 'ใบเสร็จรับเงิน / ใบกำกับภาษี' : 'ใบเสร็จรับเงิน';
+        const titleEN = isVAT ? 'RECEIPT / TAX INVOICE' : 'OFFICIAL RECEIPT';
+
+        const subtotal = Number(receiptDoc?.amount_subtotal ?? booking.subtotal) || 0;
+        const vatAmount = Number(receiptDoc?.amount_vat ?? booking.vat_amount) || 0;
+        const totalAmount = Number(receiptDoc?.amount_total ?? booking.total_amount) || 0;
+        const whtAmount = (!booking.wht_exempt && Number(booking.wht_rate) > 0)
+            ? (Number(receiptDoc?.amount_wht ?? booking.wht_credited_amount ?? booking.wht_amount) || 0)
+            : 0;
+        const netPaid = Number(receiptDoc?.amount_net ?? (booking.paid_amount > 0 ? booking.paid_amount : Math.max(0, totalAmount - whtAmount))) || 0;
+        const payments = Array.isArray(booking.payments) ? booking.payments : [];
+        const latestPayment = payments[0] || null;
+
+        const html = `<!DOCTYPE html>
+<html lang="th"><head><meta charset="UTF-8"><title>${escapeHtml(titleTH)} ${escapeHtml(docNumber)}</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{font-family:'IBM Plex Sans Thai',sans-serif;color:#1f2937;margin:0;padding:28px;background:#f3f4f6}
+.sheet{max-width:820px;margin:0 auto;background:#fff;padding:36px 40px;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.08)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;border-bottom:2px solid ${accent};padding-bottom:18px;margin-bottom:20px}
+.brand-logo{max-height:54px;margin-bottom:8px}.doc-title{font-size:22px;font-weight:700;color:${accent};text-align:right}
+.doc-sub{font-size:13px;color:#6b7280;text-align:right}.doc-orig{display:inline-block;margin-top:6px;padding:3px 10px;border-radius:999px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-size:11.5px;font-weight:700}
+.meta-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:20px;margin-bottom:20px;font-size:13px;line-height:1.6}
+.box{background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:14px 16px}.box-title{font-weight:700;color:${accent};margin-bottom:6px}
+table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13px}th{background:${accent};color:#fff;text-align:left;padding:10px 12px}
+td{padding:11px 12px;border-bottom:1px solid #e5e7eb;vertical-align:top}.num{text-align:right;white-space:nowrap}
+.summary-wrap{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-top:10px;flex-wrap:wrap}
+.baht-words{flex:1;min-width:240px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:12px 14px;font-size:13px}
+.summary{width:320px;margin-left:auto;font-size:13px}.summary-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f3f4f6}
+.summary-total{font-size:16px;font-weight:700;color:${accent};border-top:2px solid ${accent};border-bottom:2px solid ${accent};padding:9px 0;margin-top:6px}
+.paid-box{margin-top:18px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:13px 16px;font-size:13px;color:#065f46}
+.sig-row{margin-top:34px;display:flex;justify-content:flex-end}
+.sig-box{text-align:center;min-width:230px;font-size:12.5px}.sig-img{max-height:60px;margin-bottom:4px}
+.print-actions{max-width:820px;margin:0 auto 14px;display:flex;justify-content:flex-end}
+.btn-print{background:#065f46;color:#fff;border:none;padding:10px 20px;border-radius:999px;font-family:inherit;font-weight:600;cursor:pointer}
+@media print{body{background:#fff;padding:0}.sheet{box-shadow:none;padding:12px}.print-actions{display:none}}
+</style></head><body>
+<div class="print-actions"><button class="btn-print" onclick="window.print()">🖨️ พิมพ์ / บันทึกใบเสร็จเป็น PDF</button></div>
+<div class="sheet">
+  <div class="top">
+    <div>
+      ${s.company_logo_url ? `<img src="${escapeHtml(s.company_logo_url)}" class="brand-logo" alt="Logo">` : ''}
+      <div style="font-weight:700;font-size:16px;">${escapeHtml(s.company_name_th || 'บริษัท แบร์ มินิมัม มีเดีย จำกัด')}</div>
+      <div style="font-size:12px;color:#4b5563;">${escapeHtml(s.company_name_en || 'Bare Minimum Media Co., Ltd.')}</div>
+      ${s.address ? `<div style="font-size:12px;color:#4b5563;margin-top:3px;">${escapeHtml(s.address)}</div>` : ''}
+      <div style="font-size:12px;color:#4b5563;">${s.tax_id ? `เลขผู้เสียภาษี: ${escapeHtml(s.tax_id)} (${escapeHtml(s.branch_name || 'สำนักงานใหญ่')}) · ` : ''}${escapeHtml(s.email || 'hello@bareminimum.co.th')}${s.phone ? ` · ${escapeHtml(s.phone)}` : ''}</div>
+    </div>
+    <div style="text-align:right;">
+      <div class="doc-title">${escapeHtml(titleTH)}</div>
+      <div class="doc-sub">${escapeHtml(titleEN)}</div>
+      <div class="doc-orig">ต้นฉบับ · ORIGINAL (ชำระเงินครบถ้วน)</div>
+      <div style="margin-top:8px;font-size:12.5px;line-height:1.6;">
+        <div><strong>เลขที่ใบเสร็จ:</strong> ${escapeHtml(docNumber)}</div>
+        <div><strong>รหัสแคมเปญ:</strong> ${escapeHtml(booking.booking_code)}</div>
+        <div><strong>วันที่ออกเอกสาร:</strong> ${escapeHtml(formatThaiDate(issueDate, false))}</div>
+      </div>
+    </div>
+  </div>
+  <div class="meta-grid">
+    <div class="box">
+      <div class="box-title">ได้รับเงินจาก (ลูกค้า)</div>
+      <div><strong>${escapeHtml(cust.company_name || '-')}</strong></div>
+      ${cust.tax_id ? `<div>เลขผู้เสียภาษี: ${escapeHtml(cust.tax_id)} (${escapeHtml(cust.branch_name || 'สำนักงานใหญ่')})</div>` : ''}
+      ${cust.address ? `<div>ที่อยู่: ${escapeHtml(cust.address)}</div>` : ''}
+      <div>ผู้ติดต่อ: ${escapeHtml(cust.contact_person || '-')} · ${escapeHtml(cust.contact_phone || '')} · ${escapeHtml(cust.contact_email || '')}</div>
+    </div>
+    <div class="box">
+      <div class="box-title">รายละเอียดแคมเปญ</div>
+      ${booking.campaign_name ? `<div><strong>แคมเปญ:</strong> ${escapeHtml(booking.campaign_name)}</div>` : ''}
+      <div><strong>ช่วงออกอากาศ:</strong> ${escapeHtml(formatThaiDate(booking.start_date, true))} – ${escapeHtml(formatThaiDate(booking.end_date, true))} (${booking.weeks_count} สัปดาห์)</div>
+      <div><strong>จุดติดตั้ง:</strong> ${escapeHtml((booking.dispenser_names || []).join(', '))}</div>
+      <div><strong>สล็อต:</strong> ${booking.slots_per_week} สล็อต/ตู้/สัปดาห์ (รวม ${booking.total_units} หน่วย)</div>
+    </div>
+  </div>
+  <table>
+    <thead><tr><th style="width:45px;">#</th><th>รายการ</th><th class="num">จำนวน</th><th class="num">ราคา/หน่วย</th><th class="num">รวม (บาท)</th></tr></thead>
+    <tbody><tr>
+      <td>1</td>
+      <td><strong>${escapeHtml(booking.sku_name || s.default_sku_name)}</strong><div style="font-size:12px;color:#6b7280;margin-top:4px;">${escapeHtml((booking.dispenser_names || []).join(', '))} · ${escapeHtml(formatThaiDate(booking.start_date, true))} – ${escapeHtml(formatThaiDate(booking.end_date, true))}</div></td>
+      <td class="num">${booking.total_units}</td><td class="num">${formatTHB(booking.unit_price)}</td><td class="num">${formatTHB(subtotal)}</td>
+    </tr></tbody>
+  </table>
+  <div class="summary-wrap">
+    <div class="baht-words">
+      <div style="font-size:11.5px;color:#6b7280;margin-bottom:4px;">จำนวนเงินรวมทั้งสิ้น (ตัวอักษร)</div>
+      <strong>(${escapeHtml(thaiBahtText(totalAmount))})</strong>
+      ${whtAmount > 0 ? `<div style="font-size:12px;color:#4b5563;margin-top:6px;">รับโอนสุทธิ: <strong>(${escapeHtml(thaiBahtText(netPaid))})</strong></div>` : ''}
+    </div>
+    <div class="summary">
+      <div class="summary-row"><span>รวมเป็นเงิน</span><span>฿${formatTHB(subtotal)}</span></div>
+      ${isVAT ? `<div class="summary-row"><span>VAT ${booking.vat_rate}%</span><span>฿${formatTHB(vatAmount)}</span></div>` : ''}
+      <div class="summary-row summary-total"><span>ยอดรวมทั้งสิ้น</span><span>฿${formatTHB(totalAmount)}</span></div>
+      ${whtAmount > 0 ? `<div class="summary-row"><span>หัก ณ ที่จ่าย (${booking.wht_rate || 2}%)</span><span>-฿${formatTHB(whtAmount)}</span></div>` : ''}
+      <div class="summary-row" style="font-weight:700;color:#065f46;"><span>ยอดรับชำระสุทธิ</span><span>฿${formatTHB(netPaid)}</span></div>
+    </div>
+  </div>
+  <div class="paid-box">
+    <strong>✓ ยืนยันการรับชำระเงินเรียบร้อยแล้ว (Confirmed)</strong>
+    <div>ช่องทางการชำระเงิน: โอนเงินเข้าบัญชีธนาคาร ${s.bank_name ? escapeHtml(s.bank_name) : ''}${latestPayment && latestPayment.payment_date ? ` · วันที่โอน: ${escapeHtml(new Date(latestPayment.payment_date).toLocaleString('th-TH'))}` : ''}</div>
+  </div>
+  <div class="sig-row"><div class="sig-box">${s.authorized_signature_url ? `<img src="${escapeHtml(s.authorized_signature_url)}" class="sig-img" alt="Signature"><br>` : '<div style="height:48px;"></div>'}<div style="border-top:1px solid #9ca3af;padding-top:6px;"><strong>${escapeHtml(s.authorized_signer_name || s.company_name_th || 'ผู้รับเงิน / ผู้มีอำนาจลงนาม')}</strong><br><span>${escapeHtml(s.authorized_signer_title || 'ผู้รับเงิน / ผู้มีอำนาจลงนาม')}</span></div></div></div>
+</div></body></html>`;
+
+        const win = window.open('', '_blank', 'width=900,height=820');
         if (win) {
             win.document.open();
             win.document.write(html);
@@ -1366,6 +1565,10 @@ td{padding:11px 12px;border-bottom:1px solid #e5e7eb;vertical-align:top}.num{tex
                     <button type="button" class="ss-btn-ghost" id="ss-print-quotation-btn">
                         <i class="fas fa-file-pdf"></i> ใบเสนอราคา (PDF)
                     </button>
+                    ${getCustomerCampaignStatus(b).key === 'confirmed' ? `
+                    <button type="button" class="ss-btn-ghost" data-ss-print-receipt style="border-color:#a7f3d0;background:#ecfdf5;color:#065f46;">
+                        <i class="fas fa-receipt"></i> ใบเสร็จรับเงิน (PDF)
+                    </button>` : ''}
                     ${b.slot_status !== 'cancelled' ? `
                     <button type="button" class="ss-btn-ghost" data-ss-edit-code="${escapeHtml(b.booking_code)}" title="${paid ? 'แก้ไขชื่อแคมเปญและข้อมูลผู้ติดต่อ' : 'แก้ไขตู้ สัปดาห์ และข้อมูลแคมเปญ'}">
                         <i class="fas fa-pen"></i> แก้ไขแคมเปญ
@@ -1785,8 +1988,8 @@ td{padding:11px 12px;border-bottom:1px solid #e5e7eb;vertical-align:top}.num{tex
 
                 <!-- Right: Slip Upload Form -->
                 <div class="ss-card-simple">
-                    ${b.payment_status !== 'paid' ? `
-                        <div class="ss-card-simple-title">${b.payment_status === 'deposit' ? 'แนบหลักฐานการชำระเงินส่วนที่เหลือ' : 'แนบหลักฐานการชำระเงินเต็มจำนวน'}</div>
+                    ${(getCustomerCampaignStatus(b).key !== 'confirmed' && (b.payment_status !== 'paid' || state.editingPaymentId > 0)) ? `
+                        <div class="ss-card-simple-title">${state.editingPaymentId > 0 ? 'แก้ไขหลักฐานการชำระเงิน' : (b.payment_status === 'deposit' ? 'แนบหลักฐานการชำระเงินส่วนที่เหลือ' : 'แนบหลักฐานการชำระเงินเต็มจำนวน')}</div>
 
                         <div class="ss-upload-hero">
                             ${state.paySlipURL
@@ -1827,9 +2030,14 @@ td{padding:11px 12px;border-bottom:1px solid #e5e7eb;vertical-align:top}.num{tex
                             ` : ''}
                         </div>
 
-                        <button type="button" class="btn btn-primary btn-full" id="ss-submit-payment-btn" style="margin-top: 1rem;" ${state.submittingPayment || !state.paySlipURL || (!b.wht_exempt && !state.payWHTDocURL) ? 'disabled' : ''}>
-                            ${state.submittingPayment ? 'กำลังบันทึก...' : 'ส่งหลักฐานการชำระเงิน → ไปขั้นตอนที่ 3'}
-                        </button>
+                        <div style="display:flex;gap:0.55rem;margin-top:1rem;">
+                            ${state.editingPaymentId > 0 ? `
+                                <button type="button" class="ss-btn-ghost" id="ss-cancel-edit-payment-btn">ยกเลิก</button>
+                            ` : ''}
+                            <button type="button" class="btn btn-primary btn-full" id="ss-submit-payment-btn" ${state.submittingPayment || !state.paySlipURL || (!b.wht_exempt && !state.payWHTDocURL) ? 'disabled' : ''}>
+                                ${state.submittingPayment ? 'กำลังบันทึก...' : (state.editingPaymentId > 0 ? 'บันทึกการแก้ไขหลักฐานการชำระเงิน' : 'ส่งหลักฐานการชำระเงิน → ไปขั้นตอนที่ 3')}
+                            </button>
+                        </div>
                     ` : `
                         <div class="ss-paid-banner">
                             <i class="fas fa-check-circle"></i>
@@ -1839,6 +2047,11 @@ td{padding:11px 12px;border-bottom:1px solid #e5e7eb;vertical-align:top}.num{tex
                     ? 'ส่งหลักฐานการชำระเงินและวิดีโอครบแล้ว — สถานะ: Pending (รอทีมงานยืนยัน)'
                     : 'ส่งหลักฐานการชำระเงินแล้ว! ขั้นตอนต่อไป: อัปโหลดวิดีโอโฆษณา 15 วินาทีใน Step 3'}
                         </div>
+                        ${getCustomerCampaignStatus(b).key !== 'confirmed' && payments.length > 0 ? `
+                            <button type="button" class="ss-btn-ghost" id="ss-edit-payment-btn" style="width:100%;margin-top:0.65rem;">
+                                <i class="fas fa-pen"></i> แก้ไขหลักฐานการชำระเงิน
+                            </button>
+                        ` : ''}
                     `}
 
                     ${payments.length > 0 ? `
@@ -1931,41 +2144,57 @@ td{padding:11px 12px;border-bottom:1px solid #e5e7eb;vertical-align:top}.num{tex
 
                 <!-- Right: Upload Control -->
                 <div class="ss-card-simple">
-                    ${videoReady ? `
-                        <div class="ss-video-status-banner">
-                            <i class="fas fa-check-circle"></i>
-                            <div>
-                                <strong>อัปโหลดวิดีโอเรียบร้อยแล้ว</strong>
-                                <span>อยู่ระหว่างรอการยืนยันแคมเปญจากทีมงาน Bare Minimum</span>
+                    ${getCustomerCampaignStatus(b).key === 'confirmed' ? `
+                        <div class="ss-paid-banner">
+                            <i class="fas fa-lock"></i>
+                            แคมเปญได้รับการยืนยัน (Confirmed) เรียบร้อยแล้ว — ไม่สามารถแก้ไขไฟล์วิดีโอได้ หากต้องการเปลี่ยนแปลงกรุณาติดต่อทีมงาน Bare Minimum
+                        </div>
+                        ${b.video_ad_notes ? `
+                            <div class="ss-field" style="margin-top: 0.9rem;">
+                                <label>ข้อความโปรโมชั่นสำหรับประกาศบน LINE OA</label>
+                                <div style="padding:0.7rem 0.9rem;border-radius:10px;background:#faf9f7;border:1px solid rgba(34,34,34,0.08);font-size:0.86rem;">${escapeHtml(b.video_ad_notes)}</div>
                             </div>
-                        </div>
-                    ` : ''}
-
-                    <div class="ss-upload-hero">
-                        <div class="ss-upload-prompt">
-                            ${state.videoDraftName ? `🎬 ${escapeHtml(state.videoDraftName)}` : 'เลือกไฟล์วิดีโอโฆษณาของคุณ (.mp4 / .mov / .webm)'}
-                        </div>
-                        <label class="ss-upload-cta">
-                            <i class="fas fa-cloud-upload-alt"></i>
-                            ${state.uploadingVideo ? 'กำลังอัปโหลดวิดีโอ...' : (state.videoDraftURL ? 'เปลี่ยนไฟล์วิดีโอใหม่' : 'เลือกไฟล์วิดีโอเพื่ออัปโหลด')}
-                            <input type="file" id="ss-video-file" accept=".mp4,.mov,.webm,.m4v,video/mp4,video/quicktime,video/webm" hidden ${state.uploadingVideo ? 'disabled' : ''}>
-                        </label>
-                    </div>
-
-                    <div class="ss-field" style="margin-top: 0.9rem;">
-                        <label>ข้อความโปรโมชั่นสำหรับประกาศฟรีบน LINE OA (ไม่บังคับ)</label>
-                        <textarea id="ss-video-notes" rows="3" class="ss-input" placeholder="เช่น แจกโค้ดส่วนลด 15% สำหรับสมาชิก Bare Minimum หรือหมายเหตุเพิ่มเติมถึงทีมงาน">${escapeHtml(state.videoDraftNotes)}</textarea>
-                    </div>
-
-                    <button type="button" class="btn btn-primary btn-full" id="ss-save-video-btn" style="margin-top: 1rem;" ${state.savingVideo || state.uploadingVideo || !state.videoDraftURL ? 'disabled' : ''}>
-                        ${state.savingVideo ? 'กำลังบันทึก...' : 'ส่งวิดีโอให้ทีมงานยืนยัน → ไปขั้นตอนที่ 4'}
-                    </button>
-
-                    ${videoReady ? `
-                        <button type="button" class="ss-btn-ghost" style="width:100%;margin-top:0.65rem;" data-ss-goto="4">
-                            ดูสถานะแคมเปญ (Your Campaign Status) →
+                        ` : ''}
+                        <button type="button" class="btn btn-primary btn-full" style="margin-top: 1rem;" data-ss-goto="4">
+                            ดูสถานะแคมเปญ &amp; ใบเสร็จรับเงิน →
                         </button>
-                    ` : ''}
+                    ` : `
+                        ${videoReady ? `
+                            <div class="ss-video-status-banner">
+                                <i class="fas fa-check-circle"></i>
+                                <div>
+                                    <strong>อัปโหลดวิดีโอเรียบร้อยแล้ว</strong>
+                                    <span>คุณสามารถเปลี่ยนไฟล์วิดีโอหรือแก้ไขข้อความได้จนกว่าทีมงานจะยืนยันแคมเปญ</span>
+                                </div>
+                            </div>
+                        ` : ''}
+
+                        <div class="ss-upload-hero">
+                            <div class="ss-upload-prompt">
+                                ${state.videoDraftName ? `🎬 ${escapeHtml(state.videoDraftName)}` : 'เลือกไฟล์วิดีโอโฆษณาของคุณ (.mp4 / .mov / .webm)'}
+                            </div>
+                            <label class="ss-upload-cta">
+                                <i class="fas fa-cloud-upload-alt"></i>
+                                ${state.uploadingVideo ? 'กำลังอัปโหลดวิดีโอ...' : (state.videoDraftURL ? 'เปลี่ยนไฟล์วิดีโอใหม่' : 'เลือกไฟล์วิดีโอเพื่ออัปโหลด')}
+                                <input type="file" id="ss-video-file" accept=".mp4,.mov,.webm,.m4v,video/mp4,video/quicktime,video/webm" hidden ${state.uploadingVideo ? 'disabled' : ''}>
+                            </label>
+                        </div>
+
+                        <div class="ss-field" style="margin-top: 0.9rem;">
+                            <label>ข้อความโปรโมชั่นสำหรับประกาศฟรีบน LINE OA (ไม่บังคับ)</label>
+                            <textarea id="ss-video-notes" rows="3" class="ss-input" placeholder="เช่น แจกโค้ดส่วนลด 15% สำหรับสมาชิก Bare Minimum หรือหมายเหตุเพิ่มเติมถึงทีมงาน">${escapeHtml(state.videoDraftNotes)}</textarea>
+                        </div>
+
+                        <button type="button" class="btn btn-primary btn-full" id="ss-save-video-btn" style="margin-top: 1rem;" ${state.savingVideo || state.uploadingVideo || !state.videoDraftURL ? 'disabled' : ''}>
+                            ${state.savingVideo ? 'กำลังบันทึก...' : (videoReady ? 'บันทึกการแก้ไขวิดีโอ → ไปขั้นตอนที่ 4' : 'ส่งวิดีโอให้ทีมงานยืนยัน → ไปขั้นตอนที่ 4')}
+                        </button>
+
+                        ${videoReady ? `
+                            <button type="button" class="ss-btn-ghost" style="width:100%;margin-top:0.65rem;" data-ss-goto="4">
+                                ดูสถานะแคมเปญ (Your Campaign Status) →
+                            </button>
+                        ` : ''}
+                    `}
                 </div>
             </div>
         `;
@@ -1998,6 +2227,11 @@ td{padding:11px 12px;border-bottom:1px solid #e5e7eb;vertical-align:top}.num{tex
                             (ทุกวัน 06:00 – 22:00 น. · 192 ครั้ง/วัน)
                         </span>
                         ${reviewNotes ? `<div style="margin-top:0.55rem;padding:0.5rem 0.75rem;border-radius:10px;background:rgba(255,255,255,0.12);color:#ffffff;"><strong>หมายเหตุจากทีมงาน:</strong> ${escapeHtml(reviewNotes)}</div>` : ''}
+                        <div style="margin-top:0.85rem;">
+                            <button type="button" class="btn btn-sm" data-ss-print-receipt style="background:#ffffff;color:#065f46;border:none;font-weight:700;padding:0.5rem 1.05rem;border-radius:999px;cursor:pointer;">
+                                <i class="fas fa-receipt"></i> ดาวน์โหลดใบเสร็จรับเงิน (PDF)
+                            </button>
+                        </div>
                     </div>
                 </div>
             `;
@@ -2025,6 +2259,11 @@ td{padding:11px 12px;border-bottom:1px solid #e5e7eb;vertical-align:top}.num{tex
                         <strong>แคมเปญของคุณอยู่ระหว่างการตรวจสอบจากทีมงาน Bare Minimum</strong>
                         <span>เราได้รับข้อมูลแคมเปญของคุณครบถ้วนแล้ว เมื่อทีมงานยืนยันเรียบร้อย สถานะจะอัปเดตเป็น <strong>Confirmed</strong> พร้อมขึ้นจอในวันที่ ${escapeHtml(formatThaiDate(b.start_date, false))} ทันที</span>
                         ${reviewNotes ? `<div style="margin-top:0.55rem;padding:0.5rem 0.75rem;border-radius:10px;background:rgba(255,255,255,0.12);color:#ffffff;"><strong>หมายเหตุจากทีมงาน:</strong> ${escapeHtml(reviewNotes)}</div>` : ''}
+                        <div style="margin-top:0.85rem;">
+                            <button type="button" class="btn btn-sm" data-ss-print-receipt style="background:#ffffff;color:#065f46;border:none;font-weight:700;padding:0.5rem 1.05rem;border-radius:999px;cursor:pointer;">
+                                <i class="fas fa-receipt"></i> ดาวน์โหลดใบเสร็จรับเงิน (PDF)
+                            </button>
+                        </div>
                     </div>
                 </div>
             `;
@@ -2082,11 +2321,15 @@ td{padding:11px 12px;border-bottom:1px solid #e5e7eb;vertical-align:top}.num{tex
                 </div>
 
                 <div class="ss-step-footer">
-                    <button type="button" class="ss-btn-ghost" data-ss-goto="3">← กลับไปแก้ไขวิดีโอ</button>
+                    <button type="button" class="ss-btn-ghost" data-ss-goto="3">${custStatus.key === 'confirmed' ? '← ดูรายละเอียดวิดีโอ' : '← กลับไปแก้ไขวิดีโอ'}</button>
                     <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
                         <button type="button" class="ss-btn-ghost" id="ss-print-quotation-btn-2">
                             <i class="fas fa-file-pdf"></i> ใบเสนอราคา (PDF)
                         </button>
+                        ${custStatus.key === 'confirmed' ? `
+                        <button type="button" class="ss-btn-ghost" data-ss-print-receipt style="border-color:#a7f3d0;background:#ecfdf5;color:#065f46;">
+                            <i class="fas fa-receipt"></i> ดาวน์โหลดใบเสร็จรับเงิน (PDF)
+                        </button>` : ''}
                         <button type="button" class="btn btn-primary btn-sm" id="ss-book-another-btn">
                             <i class="fas fa-plus"></i> จองแคมเปญใหม่
                         </button>
@@ -2309,11 +2552,17 @@ td{padding:11px 12px;border-bottom:1px solid #e5e7eb;vertical-align:top}.num{tex
             btn.addEventListener('click', () => handleDeleteCampaign(btn.getAttribute('data-ss-confirm-delete')));
         });
 
-        // Shared quotation print button
+        // Shared quotation & receipt print buttons
         body.querySelectorAll('#ss-print-quotation-btn, #ss-print-quotation-btn-2').forEach(btn => {
             btn.addEventListener('click', () => {
                 const item = getActiveItem();
                 if (item) openQuotationPrint(item.booking);
+            });
+        });
+        body.querySelectorAll('[data-ss-print-receipt]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const item = getActiveItem();
+                if (item) openReceiptPrint(item.booking);
             });
         });
 
@@ -2404,6 +2653,23 @@ td{padding:11px 12px;border-bottom:1px solid #e5e7eb;vertical-align:top}.num{tex
 
         const submitPay = body.querySelector('#ss-submit-payment-btn');
         if (submitPay) submitPay.addEventListener('click', handleSubmitPayment);
+
+        const editPayBtn = body.querySelector('#ss-edit-payment-btn');
+        if (editPayBtn) {
+            editPayBtn.addEventListener('click', () => {
+                const item = getActiveItem();
+                if (item) startEditPayment(item.booking);
+            });
+        }
+        const cancelEditPayBtn = body.querySelector('#ss-cancel-edit-payment-btn');
+        if (cancelEditPayBtn) {
+            cancelEditPayBtn.addEventListener('click', () => {
+                state.editingPaymentId = 0;
+                const item = getActiveItem();
+                if (item) prefillPaymentForBooking(item.booking);
+                render();
+            });
+        }
 
         // Step 3 video controls
         const videoFile = body.querySelector('#ss-video-file');
