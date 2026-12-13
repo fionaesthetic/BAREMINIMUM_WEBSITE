@@ -3877,12 +3877,12 @@
         if (!content) return;
         const vw = (window.visualViewport && window.visualViewport.width) || window.innerWidth;
         const vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
-        const DESKTOP_W = 940;
-        const DESKTOP_H = 740;
-        if (vw < 980) {
+        const HALF_DESKTOP_W = 720;
+        const HALF_DESKTOP_H = 1040;
+        if (vw < 780) {
             const availW = Math.max(240, vw - 16);
-            const availH = Math.max(200, vh - 24);
-            const scale = Math.min(1, availW / DESKTOP_W, availH / DESKTOP_H);
+            const availH = Math.max(240, vh - 24);
+            const scale = Math.min(1, availW / HALF_DESKTOP_W, availH / HALF_DESKTOP_H);
             content.classList.add('is-desktop-scaled');
             content.style.setProperty('--ss-scale', String(scale));
         } else {
