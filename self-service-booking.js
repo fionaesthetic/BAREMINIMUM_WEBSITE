@@ -3496,6 +3496,8 @@
         });
     }
 
+    let lastRenderedStep = null;
+
     function render() {
         const body = document.getElementById('ss-modal-body');
         if (!body) return;
@@ -3523,6 +3525,10 @@
         else html = renderStep4();
 
         body.innerHTML = alertsHtml + html;
+        if (lastRenderedStep !== state.currentStep) {
+            body.scrollTop = 0;
+            lastRenderedStep = state.currentStep;
+        }
         bindBodyEvents();
     }
 
