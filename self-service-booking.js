@@ -2689,84 +2689,7 @@
             `;
         }).join('');
 
-        // Mobile-friendly compact week date label (e.g. "21–27 ธ.ค. 69" or "28 ธ.ค.–3 ม.ค. 70")
-        function formatCompactWeekRange(startISO, endISO) {
-            const ds = parseISO(startISO);
-            const de = parseISO(endISO);
-            if (Number.isNaN(ds.getTime()) || Number.isNaN(de.getTime())) {
-                return `${formatThaiDate(startISO, true)} – ${formatThaiDate(endISO, true)}`;
-            }
-            const ms = DOC_THAI_MONTHS_SHORT[ds.getMonth()] || '';
-            const me = DOC_THAI_MONTHS_SHORT[de.getMonth()] || '';
-            const ye = String((de.getFullYear() + 543) % 100).padStart(2, '0');
-            if (ds.getMonth() === de.getMonth() && ds.getFullYear() === de.getFullYear()) {
-                return `${ds.getDate()}–${de.getDate()} ${me} ${ye}`;
-            }
-            return `${ds.getDate()} ${ms}–${de.getDate()} ${me} ${ye}`;
-        }
-
-        // Mobile 2-column tap-to-pick Week Cards (replaces horizontal matrix table on small screens)
-        const mobileWeekCardsHtml = weeks.map(wk => {
-            const selectable = isWeekSelectable(wk.start);
-            const isStart = state.selectedStartMonday === wk.start;
-            const isEnd = Boolean(state.selectedStartMonday) && effectiveEnd === wk.start;
-            const inRange = Boolean(state.selectedStartMonday) && wk.start >= state.selectedStartMonday && wk.start <= effectiveEnd;
-            const isPast = wk.start < state.currentMonday;
-            const isTooSoon = !isPast && wk.start < (state.minStartMonday || defaultMinStartMondayISO);
-
-            const checkIds = state.selectedDispenserIds.length > 0
-                ? state.selectedDispenserIds
-                : state.dispensers.map(m => m.id);
-            const fullCount = checkIds.filter(id => isMachineWeekUnavailable(id, wk.start)).length;
-            const allFull = checkIds.length > 0 && fullCount === checkIds.length;
-            const partialFull = fullCount > 0 && fullCount < checkIds.length;
-
-            // Find any own booking in this week across selected/all dispensers
-            const ownCodeSet = new Set();
-            state.dispensers.forEach(m => {
-                myBookingsForMachineWeek(m.id, wk.start).forEach(b => ownCodeSet.add(b.booking_code));
-            });
-            const ownCodes = Array.from(ownCodeSet);
-
-            let statusText = 'ว่าง';
-            let statusCls = 'cap-ok';
-            if (isPast) {
-                statusText = 'ผ่านแล้ว';
-                statusCls = 'cap-muted';
-            } else if (isTooSoon) {
-                statusText = `ล่วงหน้า ${state.advanceBookingDays} วัน`;
-                statusCls = 'cap-muted';
-            } else if (allFull) {
-                statusText = 'เต็ม';
-                statusCls = 'cap-full';
-            } else if (partialFull) {
-                statusText = 'เต็มบางตู้';
-                statusCls = 'cap-full';
-            }
-
-            const rangeTag = inRange
-                ? (isStart && isEnd ? 'เลือกแล้ว' : isStart ? 'เริ่ม' : isEnd ? 'สิ้นสุด' : 'เลือกแล้ว')
-                : '';
-
-            return `
-                <button type="button"
-                    class="ss-mwk-card ${inRange ? 'in-range' : ''} ${(isStart || isEnd) ? 'is-edge' : ''} ${(isPast || isTooSoon) ? 'is-past' : ''} ${(allFull || partialFull) && !isPast && !isTooSoon ? 'is-full' : ''}"
-                    data-ss-pick-week="${escapeHtml(wk.start)}"
-                    ${selectable ? '' : 'disabled'}>
-                    <div class="ss-mwk-top">
-                        <span class="ss-mwk-date">${escapeHtml(formatCompactWeekRange(wk.start, wk.end))}</span>
-                        ${rangeTag ? `<span class="ss-wk-picked-tag">${rangeTag}</span>` : ''}
-                    </div>
-                    <div class="ss-mwk-sub">จ.–อา.</div>
-                    <div class="ss-mwk-foot">
-                        <span class="ss-cap-badge ${statusCls}">${escapeHtml(statusText)}</span>
-                        ${ownCodes.length > 0 ? `<span class="ss-mwk-own" data-ss-jump-code="${escapeHtml(ownCodes[0])}">★ ของคุณ</span>` : ''}
-                    </div>
-                </button>
-            `;
-        }).join('');
-
-        // Clean 6-week Slot Availability Table (Desktop — click any week directly to select!)
+        // Clean 6-week Slot Availability Table (click any week directly to select!)
         const headCols = weeks.map(wk => {
             const selectable = isWeekSelectable(wk.start);
             const isStart = state.selectedStartMonday === wk.start;
@@ -2938,12 +2861,7 @@
                     </div>
                 </div>
 
-                <!-- Mobile 2-column Week Card Picker -->
-                <div class="ss-mobile-week-grid">
-                    ${mobileWeekCardsHtml}
-                </div>
-
-                <!-- Desktop 6-Week Matrix Table -->
+                <!-- 6-Week Matrix Table (Same content on Desktop & scaled Mobile) -->
                 <div class="ss-calendar-scroll">
                     <table class="ss-simple-table">
                         <thead>
@@ -3952,6 +3870,27 @@
         if (rebookBtn) rebookBtn.addEventListener('click', startNewCampaign);
     }
 
+    function fitSelfServiceModal() {
+        const modal = document.getElementById('modal-self-service');
+        if (!modal) return;
+        const content = modal.querySelector('.ss-modal-content');
+        if (!content) return;
+        const vw = (window.visualViewport && window.visualViewport.width) || window.innerWidth;
+        const vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+        const DESKTOP_W = 940;
+        const DESKTOP_H = 740;
+        if (vw < 980) {
+            const availW = Math.max(240, vw - 16);
+            const availH = Math.max(200, vh - 24);
+            const scale = Math.min(1, availW / DESKTOP_W, availH / DESKTOP_H);
+            content.classList.add('is-desktop-scaled');
+            content.style.setProperty('--ss-scale', String(scale));
+        } else {
+            content.classList.remove('is-desktop-scaled');
+            content.style.removeProperty('--ss-scale');
+        }
+    }
+
     function openModal() {
         const modal = document.getElementById('modal-self-service');
         if (!modal) return;
@@ -3959,6 +3898,7 @@
         state.errorMsg = '';
         state.successMsg = '';
         state.showMyDrawer = false;
+        fitSelfServiceModal();
         modal.classList.add('active');
         document.body.style.overflow = 'hidden';
         loadAvailabilityAndMyBookings();
@@ -4026,6 +3966,12 @@
                 }
             });
         }
+
+        window.addEventListener('resize', fitSelfServiceModal);
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', fitSelfServiceModal);
+        }
+        fitSelfServiceModal();
 
         // Auto-open campaign if user arrived via 1-Click Magic Link (?code=...&token=...)
         const params = new URLSearchParams(window.location.search);
