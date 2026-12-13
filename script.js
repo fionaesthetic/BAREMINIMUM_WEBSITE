@@ -239,7 +239,7 @@ function setupModals() {
     const triggers = {
         member: document.querySelectorAll('.btn-member-trigger'),
         host: document.querySelectorAll('#btn-host-trigger, #btn-host-trigger-footer'),
-        partner: document.querySelectorAll('#btn-partner-trigger, #btn-partner-trigger-footer')
+        partner: document.querySelectorAll('#btn-partner-trigger, #btn-partner-trigger-footer, .btn-partner-trigger-all')
     };
 
     const closeButtons = document.querySelectorAll('.modal-close');
@@ -493,7 +493,7 @@ function highlightActiveNavLink() {
         const cleanTargetPage = targetPage.replace('.html', '').replace('./', '') || 'index';
 
         let isActive = false;
-        if (cleanPageName === cleanTargetPage) {
+        if (cleanPageName.toLowerCase() === cleanTargetPage.toLowerCase()) {
             isActive = true;
         } else if (cleanPageName === 'index' && (href.startsWith('#about') || href === '#')) {
             isActive = true;
@@ -785,10 +785,31 @@ async function initPartnerMarketplace() {
 
     const offerSection = document.getElementById('what-we-offer');
 
-    // Hide the entire Our Partner section when no active brands are listed
+    // When this page also has Our Services below, hide the partner section if empty.
+    // On the standalone Partners page (no #what-we-offer), render a clean empty state instead.
     if (partnerMarketplaceState.brands.length === 0) {
-        section.style.display = 'none';
-        if (offerSection) offerSection.classList.add('standalone-section');
+        if (offerSection) {
+            section.style.display = 'none';
+            offerSection.classList.add('standalone-section');
+            return;
+        }
+        section.style.display = '';
+        renderPartnerBanners();
+        const bar = document.getElementById('partner-category-bar');
+        if (bar) bar.style.display = 'none';
+        const container = document.getElementById('partner-brands-container');
+        if (container) {
+            container.innerHTML = `
+                <div class="partner-standalone-empty">
+                    <span class="section-badge">Our Partners</span>
+                    <h2>พาร์ทเนอร์ของเรา</h2>
+                    <p>กำลังอัปเดตแบรนด์พาร์ทเนอร์ของเราเร็วๆ นี้ สนใจร่วมสร้างแคมเปญสื่อโฆษณาเพื่อผู้หญิงกับ Bare Minimum Media?</p>
+                    <a href="Join-the-Movement" class="btn btn-primary">
+                        <i class="fas fa-handshake"></i> ดูรายละเอียดการร่วมงานกับเรา
+                    </a>
+                </div>
+            `;
+        }
         return;
     }
 

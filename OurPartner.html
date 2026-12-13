@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>พาร์ทเนอร์ของเรา | Bare Minimum Media</title>
+
+    <!-- SEO Meta Tags -->
+    <meta name="description"
+        content="ร่วมเป็นพาร์ทเนอร์โฆษณากับ Bare Minimum Media เครือข่ายสื่อโฆษณา OOH เจาะกลุ่มเป้าหมายผู้หญิง 100% อย่างมีประสิทธิภาพสูงสุด ผ่านการแจกผ้าอนามัยฟรี">
+    <meta name="keywords"
+        content="สื่อโฆษณา OOH, OOH Media, Media Network, พาร์ทเนอร์โฆษณา, โฆษณาเจาะกลุ่มผู้หญิง, สื่อนอกบ้าน, OOH media Thailand, โฆษณา OOH ในไทย, ผ้าอนามัยฟรี, ตู้จ่ายผ้าอนามัย, Bare Minimum Media">
+
+    <!-- Open Graph Meta Tags -->
+    <meta property="og:title" content="พาร์ทเนอร์ของเรา | Bare Minimum Media">
+    <meta property="og:description"
+        content="ร่วมเป็นพาร์ทเนอร์โฆษณากับ Bare Minimum Media เครือข่ายสื่อโฆษณา OOH เจาะกลุ่มเป้าหมายผู้หญิง 100% อย่างมีประสิทธิภาพสูงสุด">
+    <meta property="og:image" content="assets/Logo.png">
+    <meta property="og:type" content="website">
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap"
+        rel="stylesheet">
+
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css?v=5.0">
+</head>
+
+<body>
+
+    <!-- Navigation Header -->
+    <header class="header">
+        <div class="nav-container">
+            <a href="./" class="logo-link">
+                <img src="assets/2.png" alt="Bare Minimum Logo" class="header-logo">
+            </a>
+
+            <nav class="nav-menu">
+                <a href="./" class="nav-link">รู้จัก Bare Minimum</a>
+                <a href="OurPartner" class="nav-link">พาร์ทเนอร์ของเรา</a>
+                <a href="Join-the-Movement" class="nav-link">ร่วมงานกับเรา</a>
+                <a href="locations" class="nav-link">ค้นหาตู้จ่ายผ้าอนามัย</a>
+                <a href="contact" class="nav-link">ติดต่อเรา</a>
+            </nav>
+
+            <div class="nav-actions">
+                <a href="https://lin.ee/9WE7ZkA" class="btn btn-primary btn-sm btn-member-trigger">
+                    <i class="fab fa-line"></i> ร่วมเป็นสมาชิก
+                </a>
+            </div>
+
+            <button class="mobile-menu-toggle" id="menu-toggle" aria-label="Toggle Menu">
+                <span class="bar"></span>
+                <span class="bar"></span>
+                <span class="bar"></span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Mobile Navigation Drawer -->
+    <div class="mobile-nav" id="mobile-nav">
+        <a href="./" class="mobile-nav-link">รู้จัก Bare Minimum</a>
+        <a href="OurPartner" class="mobile-nav-link">พาร์ทเนอร์ของเรา</a>
+        <a href="Join-the-Movement" class="mobile-nav-link">ร่วมงานกับเรา</a>
+        <a href="locations" class="mobile-nav-link">ค้นหาตู้จ่ายผ้าอนามัย</a>
+        <a href="contact" class="mobile-nav-link">ติดต่อเรา</a>
+        <a href="https://lin.ee/9WE7ZkA" class="btn btn-primary btn-member-trigger" style="margin-top: 1.5rem;">
+            <i class="fab fa-line"></i> ร่วมเป็นสมาชิก
+        </a>
+    </div>
+
+    <!-- Main Content -->
+    <main>
+
+        <!-- Our Partner: Bare Minimum Approved Brands (Marketplace Section) -->
+        <section id="bm-partners" class="partner-marketplace-section standalone-section">
+            <div class="container">
+                <!-- Rotating Promotional Banner Carousel -->
+                <div class="partner-banner-wrapper" id="partner-banner-wrapper" aria-label="Partner Highlights">
+                    <div class="partner-banner-carousel" id="partner-banner-carousel">
+                        <div class="partner-banner-skeleton">
+                            <div class="partner-skeleton-shimmer"></div>
+                        </div>
+                    </div>
+                    <button type="button" class="partner-banner-nav partner-banner-prev" id="partner-banner-prev" aria-label="Previous banner" style="display: none;">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <button type="button" class="partner-banner-nav partner-banner-next" id="partner-banner-next" aria-label="Next banner" style="display: none;">
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                    <div class="partner-banner-dots" id="partner-banner-dots"></div>
+                </div>
+
+                <!-- Category Filter Pills -->
+                <div class="partner-category-bar" id="partner-category-bar" style="display: none;">
+                    <div class="partner-category-pills" id="partner-category-pills" role="tablist" aria-label="Brand Categories"></div>
+                </div>
+
+                <!-- Categorized Square Brand Grid -->
+                <div class="partner-brands-container" id="partner-brands-container">
+                    <div class="partner-brands-loading">
+                        <div class="partner-brand-skeleton"></div>
+                        <div class="partner-brand-skeleton"></div>
+                        <div class="partner-brand-skeleton"></div>
+                        <div class="partner-brand-skeleton"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container footer-container">
+            <div class="footer-brand">
+                <a href="./" class="logo-link">
+                    <img src="assets/3.png" alt="Bare Minimum Logo" class="footer-logo">
+                </a>
+                <p class="footer-english-text">Advertising network that women actually welcome.</p>
+                <div class="social-links">
+                    <a href="https://lin.ee/9WE7ZkA" target="_blank" aria-label="LINE"><i class="fab fa-line"></i></a>
+                    <a href="https://www.instagram.com/didthebareminimum?igsh=MXNhOTF0OTR0cHQ2Nw%3D%3D&utm_source=qr"
+                        target="_blank" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+                    <a href="https://www.tiktok.com/@didthebareminimum?_r=1&_t=ZS-9819Ub12t3R" target="_blank"
+                        aria-label="TikTok"><i class="fab fa-tiktok"></i></a>
+                    <a href="mailto:hello@bareminimum.co.th" aria-label="Gmail"><i class="fas fa-envelope"></i></a>
+                </div>
+            </div>
+
+            <div class="footer-links-group">
+                <div class="footer-links-col">
+                    <a href="./">รู้จัก Bare Minimum</a>
+                    <a href="OurPartner">พาร์ทเนอร์ของเรา</a>
+                    <a href="Join-the-Movement">ร่วมงานกับเรา</a>
+                    <a href="locations">ค้นหาตู้จ่ายผ้าอนามัย</a>
+                    <a href="contact">ติดต่อเรา</a>
+                    <a href="mailto:hello@bareminimum.co.th" class="footer-email-link">hello@bareminimum.co.th</a>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <div class="container footer-bottom-container">
+                <p>&copy; 2026 Bare Minimum Media Co., Ltd. All rights reserved. </p>
+                <div class="footer-meta-links">
+                    <a href="#">นโยบายความเป็นส่วนตัว</a>
+                    <a href="#">ข้อตกลงการใช้งาน</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- MODAL: LINE QR Code (For Desktop users to easily scan and open LIFF) -->
+    <div class="modal" id="modal-member">
+        <div class="modal-content text-center">
+            <button class="modal-close" aria-label="Close modal">&times;</button>
+            <h3 class="modal-title">ร่วมเป็นสมาชิก Bare Minimum</h3>
+            <p class="modal-subtitle">สแกน QR Code ด้านล่างผ่านสมาร์ตโฟนของคุณเพื่อแอด LINE OA
+                และเริ่มรับผ้าอนามัยฟรีได้ทันที</p>
+            <div class="qr-container">
+                <img src="https://qr-official.line.me/gs/M_489gqvbh_BW.png?oat_content=qr" alt="LINE QR Code"
+                    class="qr-img"
+                    style="width: 200px; height: 200px; margin: 1rem auto; display: block; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+                <div class="line-badge-container">
+                    <span class="line-badge"><i class="fab fa-line"></i> LINE @bareminimum</span>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <a href="https://lin.ee/9WE7ZkA" target="_blank" class="btn btn-outline btn-sm">หรือคลิกที่นี่</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Partner Contact Info -->
+    <div class="modal" id="modal-partner">
+        <div class="modal-content partner-contact-modal-content">
+            <button class="modal-close" aria-label="Close modal">&times;</button>
+            <div class="partner-contact-modal-header">
+                <span class="section-badge" style="margin-bottom: 0.6rem;">Contact Us</span>
+                <h3 class="modal-title">ติดต่อร่วมเป็นพาร์ทเนอร์กับเรา</h3>
+                <p class="modal-subtitle">
+                    บริษัท แบร์ มินิมัม มีเดีย จำกัด (Bare Minimum Media Co., Ltd.)<br>
+                    ติดต่อทีมงานเพื่อสอบถามข้อมูลการลงโฆษณาหรือร่วมเป็นพาร์ทเนอร์ได้ผ่านช่องทางด้านล่างนี้
+                </p>
+            </div>
+
+            <div class="partner-contact-list">
+                <a href="https://www.instagram.com/didthebareminimum?igsh=MXNhOTF0OTR0cHQ2Nw%3D%3D&utm_source=qr" target="_blank" rel="noopener noreferrer" class="partner-contact-card">
+                    <span class="partner-channel-icon type-instagram"><i class="fab fa-instagram"></i></span>
+                    <div class="partner-contact-card-info">
+                        <strong>Instagram</strong>
+                        <span>@didthebareminimum</span>
+                    </div>
+                    <i class="fas fa-external-link-alt partner-channel-arrow"></i>
+                </a>
+
+                <a href="mailto:hello@bareminimum.co.th" class="partner-contact-card">
+                    <span class="partner-channel-icon type-website"><i class="fas fa-envelope"></i></span>
+                    <div class="partner-contact-card-info">
+                        <strong>อีเมล</strong>
+                        <span>hello@bareminimum.co.th</span>
+                    </div>
+                    <i class="fas fa-external-link-alt partner-channel-arrow"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: Partner Brand Sales Channels Picker (Shown when a brand has multiple channels) -->
+    <div class="modal" id="modal-partner-brand">
+        <div class="modal-content partner-brand-modal-content">
+            <button class="modal-close" aria-label="Close modal">&times;</button>
+            <div class="partner-brand-modal-header">
+                <div class="partner-brand-modal-logo-wrap">
+                    <img id="partner-brand-modal-logo" src="" alt="" class="partner-brand-modal-logo">
+                </div>
+                <span class="partner-brand-modal-cat" id="partner-brand-modal-cat" style="display: none;"></span>
+                <h3 class="modal-title partner-brand-modal-name" id="partner-brand-modal-name"></h3>
+                <p class="modal-subtitle partner-brand-modal-tagline" id="partner-brand-modal-tagline" style="display: none;"></p>
+            </div>
+            <div class="partner-brand-modal-section-label">
+                <i class="fas fa-store"></i> เลือกเว็บไซต์ / ช่องทางการจำหน่าย
+            </div>
+            <div class="partner-brand-channels-list" id="partner-brand-channels-list"></div>
+        </div>
+    </div>
+
+    <!-- Toast Notification for Successful Form Submissions -->
+    <div class="toast" id="toast">
+        <div class="toast-content">
+            <i class="fas fa-check-circle toast-icon"></i>
+            <div class="toast-text">
+                <h4 class="toast-title">ส่งข้อมูลสำเร็จ!</h4>
+                <p class="toast-message">เจ้าหน้าที่ของ Bare Minimum Media จะติดต่อกลับหาท่านโดยเร็วที่สุด</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom JS -->
+    <script src="script.js?v=5.0"></script>
+</body>
+
+</html>
