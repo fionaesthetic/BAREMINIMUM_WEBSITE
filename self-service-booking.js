@@ -2977,13 +2977,6 @@
                 `}
             </div>
 
-            <!-- Mobile-only direct contact pill positioned cleanly above sticky checkout bar -->
-            <div class="ss-mobile-contact-row">
-                <button type="button" class="ss-direct-contact-link" data-ss-open-direct-contact>
-                    <i class="fas fa-headset"></i> ต้องการปรึกษาทีมงานโดยตรง?
-                </button>
-            </div>
-
             <!-- 1C. Clear Price Summary & Primary CTA (Full Payment Only) -->
             <div class="ss-checkout-bar">
                 <div class="ss-checkout-left">
@@ -3531,9 +3524,6 @@
             if (circle) {
                 circle.innerHTML = stepDone[n] ? '<i class="fas fa-check"></i>' : String(n);
             }
-            if (isActive && window.innerWidth < 768) {
-                stepper.scrollLeft = Math.max(0, btn.offsetLeft - (stepper.clientWidth - btn.offsetWidth) / 2);
-            }
         });
     }
 
@@ -3567,9 +3557,6 @@
 
         body.innerHTML = alertsHtml + html;
         const modalContent = document.querySelector('#modal-self-service .ss-modal-content');
-        if (modalContent) {
-            modalContent.classList.toggle('is-step-1', state.currentStep === 1);
-        }
         if (lastRenderedStep !== state.currentStep) {
             body.scrollTop = 0;
             if (modalContent) modalContent.scrollTop = 0;
@@ -3588,18 +3575,6 @@
                 state.currentStep = Number(btn.getAttribute('data-ss-goto'));
                 state.errorMsg = '';
                 render();
-            });
-        });
-
-        // Mobile direct contact pill (above sticky checkout bar on Step 1)
-        body.querySelectorAll('[data-ss-open-direct-contact]').forEach(btn => {
-            btn.addEventListener('click', () => {
-                closeModal();
-                const contactModal = document.getElementById('modal-partner');
-                if (contactModal) {
-                    contactModal.classList.add('active');
-                    document.body.style.overflow = 'hidden';
-                }
             });
         });
 
