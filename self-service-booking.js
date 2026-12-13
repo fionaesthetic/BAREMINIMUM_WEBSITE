@@ -1840,7 +1840,7 @@ td{padding:11px 12px;border-bottom:1px solid #e5e7eb;vertical-align:top}.num{tex
                 <span class="ss-step-kicker">${isEditing ? 'Edit Campaign' : 'Step 1: Campaign Planning'}</span>
                 <h4>${isEditing ? 'แก้ไขรายละเอียดแคมเปญของคุณ' : 'เลือกตู้และช่วงสัปดาห์ที่ต้องการออกอากาศ (จันทร์ – อาทิตย์)'}</h4>
                 <p>${step1IntroDesc}</p>
-                <p style="margin-top:0.3rem;font-size:0.82rem;color:#9f4c40;font-weight:600;">* สล็อตโฆษณาจะได้รับการยืนยันเมื่อได้รับหลักฐานสลิปชำระเต็มจำนวนแล้วเท่านั้น</p>
+                <p style="margin-top:0.3rem;font-size:0.82rem;color:#9f4c40;font-weight:600;">* สล็อตโฆษณาจะไม่ถูกจองจนกว่าจะหลักฐานชำระเงินเต็มจำนวนและวีดีโอโฆษณาถูกอัพโหลดแล้วเท่านั้น</p>
             </div>
 
             ${isEditingPaid ? `
