@@ -636,42 +636,173 @@ function initTabScrollAnimation() {
     updateTabScroll();
 }
 
-// 10. Impact Counter (Fetch Total Pads Dispensed from Back Office Dispensal Report & Running Digit-Up Animation)
+// 10. Impact Counter (Fetch Total Pads Dispensed & Active Locations from Back Office API + Running Digit-Up Animation)
+const impactCounterState = {
+    totalPads: null,
+    totalLocations: null,
+    hasTriggeredRoll: false,
+    pendingTrigger: false
+};
+
+function triggerImpactCounterRoll() {
+    const counterEl = document.getElementById('impact-counter');
+    const locationsEl = document.getElementById('locations-counter');
+    if (!counterEl || impactCounterState.hasTriggeredRoll) return;
+
+    if (impactCounterState.totalPads === null || (locationsEl && impactCounterState.totalLocations === null)) {
+        impactCounterState.pendingTrigger = true;
+        return;
+    }
+
+    impactCounterState.hasTriggeredRoll = true;
+    impactCounterState.pendingTrigger = false;
+    renderRollingDigits(counterEl, Math.max(0, Math.floor(impactCounterState.totalPads)));
+    if (locationsEl) {
+        renderRollingDigits(locationsEl, Math.max(0, Math.floor(impactCounterState.totalLocations)));
+    }
+}
+
 async function initImpactCounter() {
     const counterEl = document.getElementById('impact-counter');
-    if (!counterEl) return;
+    const locationsEl = document.getElementById('locations-counter');
+    if (!counterEl && !locationsEl) return;
 
-    let totalPads = 0;
+    const isStagedHero = Boolean(document.getElementById('hero-panel-impact'));
+
     const baseUrls = [apiUrl];
     if (apiUrl.includes('localhost') || apiUrl.includes('127.0.0.1')) {
         baseUrls.push('https://bareminimum-production.up.railway.app');
     }
 
-    const candidateUrls = [];
-    for (const base of baseUrls) {
-        candidateUrls.push(`${base}/api/admin/reports/dispensals?summary=true`);
-        candidateUrls.push(`${base}/api/website/stats`);
+    async function fetchTotalPads() {
+        const candidateUrls = [];
+        for (const base of baseUrls) {
+            candidateUrls.push(`${base}/api/admin/reports/dispensals?summary=true`);
+            candidateUrls.push(`${base}/api/website/stats`);
+        }
+
+        for (const url of candidateUrls) {
+            try {
+                const response = await fetch(url);
+                if (response.ok) {
+                    const data = await response.json();
+                    const count = typeof data.totalPads === 'number'
+                        ? data.totalPads
+                        : data.total_pads_dispensed;
+                    if (typeof count === 'number') {
+                        return count;
+                    }
+                }
+            } catch (err) {
+                console.warn(`Unable to fetch impact stats from ${url}:`, err);
+            }
+        }
+        return 0;
     }
 
-    for (const url of candidateUrls) {
-        try {
-            const response = await fetch(url);
-            if (response.ok) {
-                const data = await response.json();
-                const count = typeof data.totalPads === 'number'
-                    ? data.totalPads
-                    : data.total_pads_dispensed;
-                if (typeof count === 'number') {
-                    totalPads = count;
-                    break;
+    async function fetchActiveLocationsCount() {
+        for (const base of baseUrls) {
+            try {
+                const response = await fetch(`${base}/api/machines`);
+                if (response.ok) {
+                    const data = await response.json();
+                    if (Array.isArray(data)) {
+                        return data.length;
+                    }
                 }
+            } catch (err) {
+                console.warn(`Unable to fetch active locations from ${base}/api/machines:`, err);
             }
-        } catch (err) {
-            console.warn(`Unable to fetch impact stats from ${url}:`, err);
+        }
+        return 0;
+    }
+
+    const [totalPads, totalLocations] = await Promise.all([
+        fetchTotalPads(),
+        locationsEl ? fetchActiveLocationsCount() : Promise.resolve(0)
+    ]);
+
+    impactCounterState.totalPads = totalPads;
+    impactCounterState.totalLocations = totalLocations;
+
+    // On staged hero, wait until Stage 2 enters view (or roll immediately if already revealed / reduced motion)
+    const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!isStagedHero || prefersReducedMotion || impactCounterState.pendingTrigger) {
+        triggerImpactCounterRoll();
+    }
+}
+
+// 10b. Two-Screen Hero -> Live Impact & Actions Scroll Transition
+function initHeroStageTransition() {
+    const stage = document.getElementById('about');
+    const introPanel = document.getElementById('hero-panel-intro');
+    const impactPanel = document.getElementById('hero-panel-impact');
+    const scrollCue = document.getElementById('hero-scroll-cue');
+
+    if (!stage || !introPanel || !impactPanel) return;
+
+    const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) {
+        triggerImpactCounterRoll();
+        return;
+    }
+
+    const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+    const smoothstep = (t) => t * t * (3 - 2 * t);
+
+    let rafId = null;
+
+    function updateStage() {
+        rafId = null;
+        const rect = stage.getBoundingClientRect();
+        const maxScroll = Math.max(1, stage.offsetHeight - window.innerHeight);
+        const scrolled = -rect.top;
+        const p = clamp(scrolled / maxScroll, 0, 1);
+
+        // Panel 1 (Hero Headline & Subheadline): dissolves upward on p in [0.04, 0.42]
+        const tOut = smoothstep(clamp((p - 0.04) / 0.38, 0, 1));
+        introPanel.style.opacity = String(1 - tOut);
+        introPanel.style.transform = `translate3d(0, ${(-42 * tOut).toFixed(1)}px, 0) scale(${(1 - 0.05 * tOut).toFixed(4)})`;
+        introPanel.style.pointerEvents = tOut > 0.5 ? 'none' : 'auto';
+
+        if (scrollCue) {
+            const cueOpacity = 1 - clamp(p / 0.18, 0, 1);
+            scrollCue.style.opacity = String(cueOpacity);
+            scrollCue.style.pointerEvents = cueOpacity > 0.1 ? 'auto' : 'none';
+        }
+
+        // Panel 2 (Live Impact Counter & CTAs): glides into center on p in [0.36, 0.78]
+        const tIn = smoothstep(clamp((p - 0.36) / 0.42, 0, 1));
+        impactPanel.style.opacity = String(tIn);
+        impactPanel.style.transform = `translate3d(0, ${(44 * (1 - tIn)).toFixed(1)}px, 0) scale(${(0.96 + 0.04 * tIn).toFixed(4)})`;
+        impactPanel.style.pointerEvents = tIn > 0.35 ? 'auto' : 'none';
+
+        // Trigger the rolling odometer animation right as Panel 2 arrives in view
+        if (tIn > 0.25) {
+            triggerImpactCounterRoll();
         }
     }
 
-    renderRollingDigits(counterEl, Math.max(0, Math.floor(totalPads)));
+    function requestUpdate() {
+        if (rafId === null) {
+            rafId = requestAnimationFrame(updateStage);
+        }
+    }
+
+    if (scrollCue) {
+        scrollCue.addEventListener('click', () => {
+            const stageTop = stage.getBoundingClientRect().top + window.pageYOffset;
+            const maxScroll = Math.max(1, stage.offsetHeight - window.innerHeight);
+            window.scrollTo({
+                top: stageTop + maxScroll * 0.86,
+                behavior: 'smooth'
+            });
+        });
+    }
+
+    window.addEventListener('scroll', requestUpdate, { passive: true });
+    window.addEventListener('resize', requestUpdate);
+    updateStage();
 }
 
 function renderRollingDigits(container, targetNumber) {
@@ -1318,10 +1449,230 @@ function openPartnerBrandModal(brand, categoryName) {
     document.body.style.overflow = 'hidden';
 }
 
-// 12. Document Ready Hook
+// 12. Continuous SVG Arrow Connectors for Wrapping How-It-Works Steps (with Self-Drawing Reveal)
+function initHowItWorksConnectors() {
+    const track = document.getElementById('home-steps-track');
+    const svg = document.getElementById('home-steps-connectors');
+    if (!track || !svg) return;
+
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let hasAnimatedOnce = false;
+
+    function drawConnectors(animateDraw = false) {
+        const cards = Array.from(track.querySelectorAll('.home-step-card'));
+        if (cards.length < 2) return;
+
+        // Use offsetWidth / offsetHeight / offsetLeft / offsetTop so coordinates are immune to reveal transforms
+        const trackW = track.offsetWidth;
+        const trackH = track.offsetHeight;
+        if (trackW === 0 || trackH === 0) return;
+
+        svg.setAttribute('viewBox', `0 0 ${trackW} ${trackH}`);
+        svg.setAttribute('width', String(trackW));
+        svg.setAttribute('height', String(trackH));
+        svg.innerHTML = '';
+
+        // Define arrowhead marker
+        const defs = document.createElementNS(svgNS, 'defs');
+        const marker = document.createElementNS(svgNS, 'marker');
+        marker.setAttribute('id', 'home-step-arrowhead');
+        marker.setAttribute('markerWidth', '9');
+        marker.setAttribute('markerHeight', '9');
+        marker.setAttribute('refX', '7.5');
+        marker.setAttribute('refY', '4.5');
+        marker.setAttribute('orient', 'auto');
+        marker.setAttribute('markerUnits', 'userSpaceOnUse');
+
+        const arrowPoly = document.createElementNS(svgNS, 'polygon');
+        arrowPoly.setAttribute('points', '0,1 8.5,4.5 0,8 2,4.5');
+        arrowPoly.setAttribute('fill', '#D48C7F');
+        marker.appendChild(arrowPoly);
+        defs.appendChild(marker);
+        svg.appendChild(defs);
+
+        const boxes = cards.map(card => ({
+            left: card.offsetLeft,
+            right: card.offsetLeft + card.offsetWidth,
+            top: card.offsetTop,
+            bottom: card.offsetTop + card.offsetHeight,
+            cx: card.offsetLeft + card.offsetWidth / 2,
+            cy: card.offsetTop + card.offsetHeight / 2
+        }));
+
+        const isRevealed = track.classList.contains('revealed') || prefersReducedMotion;
+        const shouldAnimate = animateDraw && !prefersReducedMotion && !hasAnimatedOnce;
+        const drawnPaths = [];
+
+        for (let i = 0; i < boxes.length - 1; i++) {
+            const curr = boxes[i];
+            const next = boxes[i + 1];
+            const sameRow = Math.abs(curr.top - next.top) < 20;
+
+            let d = '';
+            let startX = 0;
+            let startY = 0;
+
+            if (sameRow) {
+                startX = curr.right + 3;
+                startY = (curr.cy + next.cy) / 2;
+                const endX = next.left - 5;
+                if (endX <= startX + 2) continue;
+                d = `M ${startX} ${startY} L ${endX} ${startY}`;
+            } else {
+                startX = curr.cx;
+                startY = curr.bottom + 3;
+                const endX = next.cx;
+                const endY = next.top - 5;
+                const midY = (startY + endY) / 2;
+
+                if (Math.abs(endX - startX) < 4) {
+                    d = `M ${startX} ${startY} L ${endX} ${endY}`;
+                } else {
+                    const dir = endX > startX ? 1 : -1;
+                    const maxR = Math.min(12, Math.abs(endX - startX) / 2, Math.max(2, (endY - startY) / 2 - 2));
+                    d = [
+                        `M ${startX} ${startY}`,
+                        `L ${startX} ${midY - maxR}`,
+                        `Q ${startX} ${midY} ${startX + dir * maxR} ${midY}`,
+                        `L ${endX - dir * maxR} ${midY}`,
+                        `Q ${endX} ${midY} ${endX} ${midY + maxR}`,
+                        `L ${endX} ${endY}`
+                    ].join(' ');
+                }
+            }
+
+            const dot = document.createElementNS(svgNS, 'circle');
+            dot.setAttribute('cx', String(startX));
+            dot.setAttribute('cy', String(startY));
+            dot.setAttribute('r', '2.5');
+            dot.setAttribute('fill', '#D48C7F');
+
+            const path = document.createElementNS(svgNS, 'path');
+            path.setAttribute('d', d);
+            path.setAttribute('fill', 'none');
+            path.setAttribute('stroke', '#D48C7F');
+            path.setAttribute('stroke-width', '2');
+            path.setAttribute('stroke-linecap', 'round');
+            path.setAttribute('stroke-linejoin', 'round');
+            path.setAttribute('marker-end', 'url(#home-step-arrowhead)');
+
+            svg.appendChild(dot);
+            svg.appendChild(path);
+
+            if (!isRevealed) {
+                const len = path.getTotalLength();
+                path.style.strokeDasharray = `${len}`;
+                path.style.strokeDashoffset = `${len}`;
+                path.style.opacity = '0';
+                dot.style.opacity = '0';
+            } else if (shouldAnimate) {
+                const len = path.getTotalLength();
+                path.style.strokeDasharray = `${len}`;
+                path.style.strokeDashoffset = `${len}`;
+                path.style.opacity = '0';
+                dot.style.opacity = '0';
+                drawnPaths.push({ path, dot, delay: 180 + i * 115 });
+            }
+        }
+
+        if (shouldAnimate && drawnPaths.length > 0) {
+            hasAnimatedOnce = true;
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    drawnPaths.forEach(({ path, dot, delay }) => {
+                        dot.style.transition = `opacity 0.3s ease ${delay}ms`;
+                        dot.style.opacity = '1';
+                        path.style.transition = `stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1) ${delay}ms, opacity 0.25s ease ${delay}ms`;
+                        path.style.strokeDashoffset = '0';
+                        path.style.opacity = '1';
+                    });
+                });
+            });
+        }
+    }
+
+    drawConnectors(false);
+    requestAnimationFrame(() => drawConnectors(false));
+
+    // Watch for .revealed class from initScrollReveal to fire the self-drawing animation
+    const mo = new MutationObserver(() => {
+        if (track.classList.contains('revealed') && !hasAnimatedOnce) {
+            drawConnectors(true);
+            mo.disconnect();
+        }
+    });
+    mo.observe(track, { attributes: true, attributeFilter: ['class'] });
+
+    if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => drawConnectors(false));
+    }
+
+    if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => requestAnimationFrame(() => drawConnectors(false)));
+        ro.observe(track);
+    }
+    window.addEventListener('resize', () => requestAnimationFrame(() => drawConnectors(false)));
+}
+
+// 13. Scroll-Driven 3D Depth Scaling for Win-Win Ecosystem Sticky Stack
+function initEcosystemStackDepth() {
+    const items = Array.from(document.querySelectorAll('.ecosystem-sticky-item'));
+    if (items.length < 2) return;
+
+    const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) return;
+
+    const baseRotations = [-0.8, 0.7, -0.45];
+    const cards = items.map(item => item.querySelector('.ecosystem-card'));
+    let rafId = null;
+
+    function updateDepth() {
+        rafId = null;
+        const rects = items.map(item => item.getBoundingClientRect());
+
+        for (let i = 0; i < items.length; i++) {
+            const card = cards[i];
+            if (!card) continue;
+
+            let depth = 0;
+            for (let j = i + 1; j < items.length; j++) {
+                const dist = rects[j].top - rects[i].top;
+                const cardH = Math.max(180, rects[i].height);
+                // Smoothly ramps 0 -> 1 as card j glides up onto card i
+                const overlap = Math.max(0, Math.min(1, 1 - (dist - 16) / cardH));
+                depth += overlap;
+            }
+
+            const scale = 1 - depth * 0.038;
+            const brightness = 1 - depth * 0.045;
+            const rot = baseRotations[i] || 0;
+
+            card.style.transform = `rotate(${rot}deg) scale(${scale.toFixed(4)})`;
+            card.style.filter = depth > 0.01 ? `brightness(${brightness.toFixed(3)})` : '';
+        }
+    }
+
+    function onScroll() {
+        if (rafId === null) {
+            rafId = requestAnimationFrame(updateDepth);
+        }
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    updateDepth();
+}
+
+// 14. Document Ready Hook
 document.addEventListener('DOMContentLoaded', async () => {
-    // Load impact counter stats on home page
+    // Load impact counter stats and 2-screen hero transition on home page
+    initHeroStageTransition();
     initImpactCounter();
+
+    // Draw continuous step arrows and sticky stack depth on home page
+    initHowItWorksConnectors();
+    initEcosystemStackDepth();
 
     // Load Bare Minimum's Partner marketplace on advertisers page
     initPartnerMarketplace();

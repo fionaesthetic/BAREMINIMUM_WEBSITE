@@ -4,18 +4,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bare Minimum Media | เครือข่ายสื่อโฆษณาเพื่อผู้หญิง</title>
+    <title>Bare Minimum Media | ผ้าอนามัยฟรีในพื้นที่สาธารณะ และเครือข่ายสื่อโฆษณาเพื่อผู้หญิง</title>
 
     <!-- SEO Meta Tags -->
     <meta name="description"
-        content="Bare Minimum Media เครือข่ายสื่อโฆษณา Out-of-Home (OOH) รูปแบบใหม่ในประเทศไทย เจาะกลุ่มเป้าหมายผู้หญิง 100% ผ่านนวัตกรรมการแจกผ้าอนามัยฟรีด้วยโมเดลโฆษณาที่ให้คุณค่าแก่สังคม">
+        content="Free Pads? That's just the Bare Minimum. ผ้าอนามัยฟรีในพื้นที่สาธารณะ สวัสดิการพื้นฐานที่ผู้หญิงทุกคนเข้าถึงได้ ขับเคลื่อนด้วยงบโฆษณาจากแบรนด์ชั้นนำผ่านตู้จ่ายผ้าอนามัยอัจฉริยะหน้าจอ 32 นิ้ว">
     <meta name="keywords"
         content="สื่อโฆษณา OOH, OOH Media, Media Network, สื่อโฆษณานอกบ้าน, โฆษณาเจาะกลุ่มผู้หญิง, Impact Media Network, โฆษณาในห้องน้ำ, สื่อทางเลือกใหม่, ผ้าอนามัยฟรี, ตู้จ่ายผ้าอนามัย, สตาร์ทอัพไทย, Bare Minimum, Bare Minimum Media">
 
     <!-- Open Graph Meta Tags -->
-    <meta property="og:title" content="Bare Minimum Media | เครือข่ายสื่อโฆษณาเพื่อผู้หญิง">
+    <meta property="og:title" content="Bare Minimum Media | Free Pads? That’s just the Bare Minimum.">
     <meta property="og:description"
-        content="เครือข่ายสื่อโฆษณา Out-of-Home (OOH) รูปแบบใหม่ในประเทศไทย เจาะกลุ่มเป้าหมายผู้หญิง 100% ผ่านนวัตกรรมการแจกผ้าอนามัยฟรี">
+        content="ผ้าอนามัยฟรีในพื้นที่สาธารณะ สวัสดิการพื้นฐานที่ผู้หญิงทุกคนเข้าถึงได้ ขับเคลื่อนด้วยงบโฆษณาจากแบรนด์ชั้นนำ">
     <meta property="og:image" content="assets/Logo.png">
     <meta property="og:type" content="website">
 
@@ -30,7 +30,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <!-- Custom CSS -->
-    <link rel="stylesheet" href="style.css?v=5.0">
+    <link rel="stylesheet" href="style.css?v=6.7">
+    <link rel="stylesheet" href="home.css?v=2.2">
 </head>
 
 <body>
@@ -38,7 +39,7 @@
     <!-- Navigation Header -->
     <header class="header">
         <div class="nav-container">
-            <a href="#" class="logo-link">
+            <a href="./" class="logo-link">
                 <img src="assets/2.png" alt="Bare Minimum Logo" class="header-logo">
             </a>
 
@@ -79,217 +80,331 @@
     <!-- Main Content -->
     <main>
 
-        <!-- Hero & Introduction Section -->
-        <section id="about" class="hero-section">
-            <div class="container hero-container">
-                <div class="hero-viewport-center">
-                    <!-- Impact Counter -->
-                    <div class="impact-counter-box" data-reveal>
-                        <h1 class="impact-heading">
-                            <span class="impact-lead-text">We have saved</span>
-                            <span class="impact-counter-wrapper" id="impact-counter" aria-live="polite">
-                                <span class="impact-digit-box">
-                                    <span class="impact-digit-viewport">
-                                        <span class="impact-digit-ribbon">
-                                            <span class="impact-digit">0</span>
-                                        </span>
-                                    </span>
-                                </span>
-                                <span class="impact-digit-plus">+</span>
-                            </span>
-                            <span class="impact-trail-text">women <span class="impact-counting-highlight">and
-                                    counting.</span></span>
-                        </h1>
+        <!-- ============================================================
+             1. HERO -> LIVE IMPACT & ACTIONS (2-SCREEN SCROLL TRANSITION)
+             ============================================================ -->
+        <section id="about" class="home-hero-stage" aria-label="Bare Minimum Media Hero">
+            <div class="home-hero-sticky">
+                <!-- Stage 1: Hero Headline & Subheadline -->
+                <div class="home-hero-panel home-hero-panel-intro" id="hero-panel-intro">
+                    <div class="container home-hero-container">
+                        <div class="home-hero-inner">
+                            <span class="section-badge home-hero-badge">Bare Minimum Media</span>
+
+                            <h1 class="home-hero-title">
+                                Free Pads? That’s just the <span class="home-hero-highlight">Bare Minimum.</span>
+                            </h1>
+
+                            <p class="home-hero-subtitle">
+                                ผ้าอนามัยฟรีในพื้นที่สาธารณะ สวัสดิการพื้นฐานที่ผู้หญิงทุกคนเข้าถึงได้
+                                ขับเคลื่อนด้วยงบโฆษณาจากแบรนด์ชั้นนำ
+                            </p>
+                        </div>
                     </div>
 
-                    <!-- 3 Quick Action Buttons -->
-                    <div class="hero-buttons">
-                        <a href="Advertise-With-Us" class="btn btn-yellow btn-lg">
-                            <i class="fas fa-handshake"></i> Become Our Partner
-                        </a>
-                        <a href="locations" class="btn btn-secondary btn-lg">
-                            <i class="fas fa-map-marker-alt"></i> Check Dispenser Location
-                        </a>
-                        <a href="https://lin.ee/9WE7ZkA" class="btn btn-primary btn-lg btn-member-trigger">
-                            <i class="fab fa-line"></i> Become Our Member
-                        </a>
-                    </div>
+                    <button type="button" class="home-hero-scroll-cue" id="hero-scroll-cue"
+                        aria-label="เลื่อนลงเพื่อดูยอดแจกผ้าอนามัยและทางลัด">
+                        <span>เลื่อนลงเพื่อดูเพิ่มเติม</span>
+                        <i class="fas fa-chevron-down"></i>
+                    </button>
                 </div>
 
-                <!-- Intro Details Sticky Stacking Section -->
-                <div class="intro-stack-container">
-                    <!-- Card 1: "WHAT WE ARE" -->
-                    <div class="intro-sticky-wrapper" style="--card-index: 0;">
-                        <div class="intro-card intro-stacked-card card-rotate-2" data-reveal>
-                            <div class="card-icon"><i class="fas fa-question-circle"></i></div>
-                            <h2>WHAT WE ARE</h2>
-                            <p><strong>แบร์ มินิมัม มีเดีย (Bare Minimum Media)</strong>
-                                คือสตาร์ทอัพเครือข่ายสื่อโฆษณาแบบใหม่ที่สร้างคุณค่าแก่สังคม (Impact Media Network)
-                                เราเน้นเจาะกลุ่ม audience ผู้หญิง
-                                ซึ่งเป็นผู้มีอิทธิพลต่อการตัดสินใจซื้อของผู้บริโภคในไทยมากถึง 70%
-                                โดยสร้างพื้นที่โฆษณาในจังหวะและบริบทที่สื่อทั่วไปไม่เคยเข้าถึงมาก่อน
-                                เพื่อให้แบรนด์เข้าถึงกลุ่มผู้บริโภคผู้หญิงได้อย่างลึกซึ้งมากขึ้น
-                            </p>
-                        </div>
-                    </div>
-
-                    <!-- Card 2: THE INSIGHT -->
-                    <div class="intro-sticky-wrapper" style="--card-index: 1;">
-                        <div class="intro-card intro-stacked-card card-rotate-neg-1" data-reveal>
-                            <div class="card-icon"><i class="fas fa-heart"></i></div>
-                            <h2>THE INSIGHT</h2>
-                            <p>ผู้บริโภคยุคนี้มองข้ามโฆษณาที่ไม่มีความหมายต่อชีวิตพวกเขา
-                                แบรนด์ที่เลือกทำ Impactful Marketing หรือ โฆษณาที่สร้างคุณค่าให้กับผู้บริโภค
-                                คือแบรนด์ที่จะได้ผลตอบรับดีกว่า ทั้งในแง่ engagement และ perception ต่อแบรนด์ในระยะยาว
-                            </p>
-                        </div>
-                    </div>
-
-                    <!-- Card 3: "WHAT WE DO" -->
-                    <div class="intro-sticky-wrapper" style="--card-index: 2;">
-                        <div class="intro-card intro-stacked-card card-rotate-1" data-reveal>
-                            <div class="card-icon"><i class="fas fa-hand-holding-heart"></i></div>
-                            <h2>WHAT WE DO</h2>
-                            <p>โครงการนำร่องของเราคือการเปลี่ยนบรรจุภัณฑ์ผ้าอนามัยและตู้จ่ายในห้องน้ำสาธารณะ
-                                ให้กลายเป็นสื่อ Out-of-Home รูปแบบใหม่
-                                ทำให้แบรนด์เข้าถึงผู้บริโภคในช่วงเวลาที่ไร้สิ่งรบกวนและเปิดรับสารอย่างแท้จริง
-                                และผู้หญิงได้รับสิ่งจำเป็นพื้นฐานอย่างผ้าอนามัยโดยไม่มีค่าใช้จ่าย
-                            </p>
-                        </div>
-                    </div>
-
-                    <!-- Card 4: HOW IT WORKS? -->
-                    <div class="intro-sticky-wrapper" style="--card-index: 3;">
-                        <div class="intro-stacked-card card-rotate-neg-1 flip-card-container" data-reveal
-                            id="how-it-works-card">
-                            <div class="flip-card-inner">
-                                <div class="flip-card-front">
-                                    <div class="card-icon"><i class="fas fa-cogs"></i></div>
-                                    <h2>HOW IT WORKS?</h2>
-                                    <p>เราเปลี่ยนพื้นที่ที่ไม่เคยถูกมองว่าเป็น "สื่อ"
-                                        ให้กลายเป็น touchpoint ที่ทรงพลังที่สุดจุดหนึ่ง
-                                        อย่างบรรจุภัณฑ์และหน้าจอดิจิทัลบนตู้จ่ายผ้าอนามัยในห้องน้ำสาธารณะ
-                                        และนำรายได้จากโฆษณานั้นมาแจกจ่ายผ้าอนามัยเพื่อให้ผู้หญิงได้ใช้
-                                        โดยผู้ที่เป็นสมาชิกของเราสามารถรับผ้าอนามัยฟรีได้ทันทีจากทุกตู้จ่ายของเราทั่วประเทศ
-                                    </p>
-                                    <div class="click-to-flip-hint">
-                                        <i class="fas fa-redo"></i> คลิกเพื่อดูวิธีรับผ้าอนามัยฟรี
-                                    </div>
-                                </div>
-                                <div class="flip-card-back">
-                                    <div class="flip-back-header">
-                                        <h2>HOW IT WORKS?</h2>
-                                        <div class="click-to-flip-back">
-                                            <i class="fas fa-redo"></i> คลิกเพื่อกลับ
-                                        </div>
-                                    </div>
-                                    <div class="timeline-container">
-                                        <div class="timeline-step">
-                                            <div class="step-num">1</div>
-                                            <div class="step-icon"><i class="fab fa-line"></i></div>
-                                            <div class="step-content">
-                                                <h4>ร่วมเป็นสมาชิก</h4>
-                                                <p>แอด LINE OA จากหน้าเว็บ</p>
-                                            </div>
-                                        </div>
-                                        <div class="timeline-arrow"><i class="fas fa-chevron-right"></i></div>
-                                        <div class="timeline-step">
-                                            <div class="step-num">2</div>
-                                            <div class="step-icon"><i class="fas fa-user-check"></i></div>
-                                            <div class="step-content">
-                                                <h4>ลงทะเบียน</h4>
-                                                <p>กรอกข้อมูลที่เมนู "Member Details" ใน rich menu </p>
-                                            </div>
-                                        </div>
-                                        <div class="timeline-arrow"><i class="fas fa-chevron-right"></i></div>
-                                        <div class="timeline-step">
-                                            <div class="step-num">3</div>
-                                            <div class="step-icon"><i class="fas fa-key"></i></div>
-                                            <div class="step-content">
-                                                <h4>รับรหัส 6 หลัก</h4>
-                                                <p>กดปุ่ม "Request Dispense Code" ที่ด้านล่างของหน้าเว็บลงทะเบียน</p>
-                                            </div>
-                                        </div>
-                                        <div class="timeline-arrow"><i class="fas fa-chevron-right"></i></div>
-                                        <div class="timeline-step">
-                                            <div class="step-num">4</div>
-                                            <div class="step-icon"><i class="fas fa-calculator"></i></div>
-                                            <div class="step-content">
-                                                <h4>ใส่รหัสที่หน้าตู้</h4>
-                                                <p>กรอกรหัสลงบนหน้าจอดิจิทัลของตู้จ่าย</p>
-                                            </div>
-                                        </div>
-                                        <div class="timeline-arrow"><i class="fas fa-chevron-right"></i></div>
-                                        <div class="timeline-step">
-                                            <div class="step-num">5</div>
-                                            <div class="step-icon"><i class="fas fa-gift"></i></div>
-                                            <div class="step-content">
-                                                <h4>รับผ้าอนามัยฟรี</h4>
-                                                <p>รับผ้าอนามัยได้ทันทีจากช่องรับ</p>
-                                            </div>
-                                        </div>
-                                        <div class="timeline-arrow"><i class="fas fa-chevron-right"></i></div>
-                                        <div class="timeline-step">
-                                            <div class="step-num">6</div>
-                                            <div class="step-icon"><i class="fas fa-star"></i></div>
-                                            <div class="step-content">
-                                                <h4>รับดีลพิเศษ</h4>
-                                                <p>รอรับโปรโมชั่นและดีลพิเศษจากแบรนด์โปรดส่งตรงถึงแชทคุณ</p>
-                                            </div>
-                                        </div>
+                <!-- Stage 2: Editorial Live Impact Stats & Sleek CTA Buttons -->
+                <div class="home-hero-panel home-hero-panel-impact" id="hero-panel-impact">
+                    <div class="container home-hero-container">
+                        <div class="home-hero-inner home-impact-inner">
+                            <!-- No-Box Editorial Live Impact Stat -->
+                            <div class="home-impact-editorial">
+                                <div class="home-impact-col">
+                                    <span class="home-impact-label">เราแจกผ้าอนามัยฟรีไปแล้ว</span>
+                                    <div class="home-impact-number-group">
+                                        <span class="impact-counter-wrapper home-impact-counter" id="impact-counter"
+                                            aria-live="polite">
+                                            <span class="impact-digit-box">
+                                                <span class="impact-digit-viewport">
+                                                    <span class="impact-digit-ribbon">
+                                                        <span class="impact-digit">0</span>
+                                                    </span>
+                                                </span>
+                                            </span>
+                                            <span class="impact-digit-plus">+</span>
+                                        </span>
+                                        <span class="home-impact-unit">ชิ้น</span>
                                     </div>
                                 </div>
                             </div>
-                        </div>
-                    </div>
 
-
-
-                    <!-- Card 5: WHERE -->
-                    <div class="intro-sticky-wrapper" style="--card-index: 4;">
-                        <div class="intro-card intro-stacked-card card-rotate-neg-2" data-reveal>
-                            <div class="card-icon"><i class="fas fa-map-pin"></i></div>
-                            <h2>WHERE</h2>
-                            <p>ตู้จ่ายผ้าอนามัยของเราจะถูกติดตั้งตามห้องน้ำสาธารณะในสถานที่ต่างๆ
-                                ไม่ว่าจะเป็นโรงเรียน มหาวิทยาลัย ออฟฟิศ โรงพยาบาล หรือห้างสรรพสินค้า
-                            </p>
-                            <a href="locations" class="btn btn-secondary btn-where" style="margin-top: 1.5rem;">
-                                <i class="fas fa-map-marker-alt"></i> ค้นหาตู้จ่ายผ้าอนามัย
-                            </a>
+                            <!-- Sleek Editorial CTAs -->
+                            <div class="home-hero-cta-group">
+                                <div class="home-hero-primary-ctas">
+                                    <a href="#how-it-works" class="btn home-btn-charcoal">
+                                        <i class="fas fa-list-ol"></i> วิธีการรับผ้าอนามัยฟรี
+                                    </a>
+                                    <a href="locations" class="btn home-btn-charcoal-outline">
+                                        <i class="fas fa-map-marker-alt"></i> ค้นหาตู้จ่ายผ้าอนามัยใกล้คุณ
+                                    </a>
+                                </div>
+                                <div class="home-hero-secondary-cta">
+                                    <a href="Advertise-With-Us.html" class="home-partner-text-link">
+                                        <i class="fas fa-handshake"></i>
+                                        <span>สำหรับแบรนด์และองค์กรพันธมิตร</span>
+                                        <i class="fas fa-arrow-right home-btn-arrow"></i>
+                                    </a>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- Divider Wave / Line 
-        <div class="section-divider"></div> -->
+        <!-- ============================================================
+             2. OUR MISSION & CONCEPT
+             ============================================================ -->
+        <section id="mission" class="home-mission-section">
+            <div class="container">
+                <div class="home-mission-grid reveal-mission" data-reveal>
+                    <div class="home-mission-visual">
+                        <div class="home-mission-image-card">
+                            <img src="assets/dispenser-real-screen.jpg"
+                                alt="ตู้จ่ายผ้าอนามัยอัจฉริยะหน้าจอ 32 นิ้ว Bare Minimum Media มหาวิทยาลัยศรีนครินทรวิโรฒ"
+                                class="home-mission-img"
+                                onerror="this.onerror=null;this.src='assets/dispenser-mockup.png';">
+                            <div class="home-mission-caption">
+                                <span>📍 มหาวิทยาลัยศรีนครินทรวิโรฒ</span>
+                            </div>
+                        </div>
+                    </div>
 
-        <!-- Our Mission Section -->
-        <section class="mission-section" data-reveal>
-            <div class="container mission-container">
-                <!-- Left: Logo -->
-                <div class="mission-image">
-                    <img src="assets/Dispenser Mockup.svg" alt="Bare Minimum Pads Dispenser"
-                        class="mission-dispenser-img"
-                        onerror="this.onerror=null;this.src='assets/dispenser-mockup.png';">
+                    <div class="home-mission-content">
+                        <span class="section-badge">Our Mission &amp; Concept</span>
+                        <h2 class="home-section-title">ทำไมต้อง Bare Minimum?</h2>
+
+                        <div class="home-mission-body">
+                            <p>
+                                ในห้องน้ำสาธารณะ เราคุ้นเคยกับการมีกระดาษทิชชู่และสบู่ล้างมือให้บริการฟรีในฐานะสิ่งจำเป็นพื้นฐาน
+                                แต่ <strong>“ผ้าอนามัย”</strong> ซึ่งเป็นสิ่งจำเป็นในชีวิตประจำวันของผู้หญิงกลับยังเข้าถึงได้ยากในยามฉุกเฉิน
+                            </p>
+                            <p>
+                                ในขณะเดียวกัน โลกของสื่อโฆษณานอกบ้าน (OOH) แบบเดิมมักเผชิญกับปัญหา
+                                <strong>“โฆษณาที่ผู้คนมองผ่าน”</strong> และถูกมองว่าเป็นสิ่งรบกวนสายตา
+                            </p>
+                            <div class="home-mission-highlight">
+                                <p>
+                                    <strong>Bare Minimum Media</strong> จึงพลิกโฉมงบโฆษณาเหล่านี้ให้กลายเป็นพื้นที่แห่งการเข้าถึง
+                                    ด้วยการติดตั้งตู้จ่ายผ้าอนามัยอัจฉริยะหน้าจอ 32 นิ้วบริเวณห้องน้ำสาธารณะของมหาวิทยาลัย อาคารสำนักงาน และพื้นที่สาธารณะ
+                                    โดยให้แบรนด์ร่วมสนับสนุนค่าใช้จ่ายผ้าอนามัยผ่านพื้นที่สื่อบนหน้าจอ
+                                    เปลี่ยนโฆษณาที่คนเคยมองข้ามให้กลายเป็นผ้าอนามัยฟรีที่ผู้หญิงทุกคนเข้าถึงได้
+                                    <strong>โดยไม่มีค่าใช้จ่าย</strong>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
                 </div>
-                <!-- Right: Content -->
-                <div class="mission-content">
-                    <span class="section-badge">เป้าหมายของพวกเรา</span>
-                    <h2>Our Mission</h2>
-                    <p class="mission-text">
-                        เป้าหมายของเราคือการสร้างระบบนิเวศสื่อโฆษณาที่แบรนด์ได้ผลลัพธ์จริง
-                        และผู้บริโภคได้รับคุณค่าที่มากกว่าเพียงแค่สิ่งของ
+            </div>
+        </section>
+
+        <!-- ============================================================
+             3. THE WIN-WIN ECOSYSTEM
+             ============================================================ -->
+        <section id="ecosystem" class="home-ecosystem-section">
+            <div class="container">
+                <div class="section-header reveal-ecosystem-head" data-reveal>
+                    <span class="section-badge">The Win-Win Ecosystem</span>
+                    <h2 class="home-section-title">ระบบนิเวศที่ทุกฝ่ายได้ประโยชน์</h2>
+                    <span class="eco-header-line" aria-hidden="true"></span>
+                    <p class="section-subtitle">
+                        เชื่อมโยงผู้ใช้งาน สถานที่ และแบรนด์เข้าด้วยกัน เพื่อสร้างคุณค่าที่จับต้องได้จริงในทุกวัน
                     </p>
-                    <a href="Advertise-With-Us" class="btn btn-primary" style="margin-top: 1.5rem;">
-                        <i class="fas fa-handshake"></i> ร่วมเป็นพาร์ทเนอร์กับเรา
+                </div>
+
+                <div class="ecosystem-stack">
+                    <!-- Users -->
+                    <div class="ecosystem-sticky-item" style="--eco-index: 0;">
+                        <article class="ecosystem-card eco-tilt-left">
+                            <div class="ecosystem-card-top">
+                                <div class="ecosystem-icon">
+                                    <i class="fas fa-hand-holding-heart"></i>
+                                </div>
+                                <span class="ecosystem-tag">01 · Users</span>
+                            </div>
+                            <h3>สำหรับผู้ใช้งาน</h3>
+                            <p>
+                                เข้าถึงผ้าอนามัยฟรี และลดค่าใช้จ่ายจำเป็น สูงสุด <strong>3 ชิ้นต่อวัน</strong> และ
+                                <strong>7 ชิ้นต่อเดือน</strong>
+                            </p>
+                            <div class="ecosystem-pill">
+                                <i class="fas fa-check-circle"></i> ฟรีไม่มีค่าใช้จ่าย
+                            </div>
+                        </article>
+                    </div>
+
+                    <!-- Venues -->
+                    <div class="ecosystem-sticky-item" style="--eco-index: 1;">
+                        <article class="ecosystem-card eco-tilt-right">
+                            <div class="ecosystem-card-top">
+                                <div class="ecosystem-icon">
+                                    <i class="fas fa-building"></i>
+                                </div>
+                                <span class="ecosystem-tag">02 · Venues</span>
+                            </div>
+                            <h3>สำหรับสถานที่และองค์กร</h3>
+                            <p>
+                                ยกระดับสวัสดิการและภาพลักษณ์ความใส่ใจให้กับนักศึกษา พนักงาน และผู้มาใช้บริการ
+                                โดยไม่ต้องแบกรับงบประมาณติดตั้งหรือเติมสินค้า
+                            </p>
+                            <div class="ecosystem-pill">
+                                <i class="fas fa-check-circle"></i> ฟรีค่าติดตั้งและดูแลเติมสินค้า
+                            </div>
+                        </article>
+                    </div>
+
+                    <!-- Brands -->
+                    <div class="ecosystem-sticky-item" style="--eco-index: 2;">
+                        <article class="ecosystem-card eco-tilt-left-soft">
+                            <div class="ecosystem-card-top">
+                                <div class="ecosystem-icon">
+                                    <i class="fas fa-bullhorn"></i>
+                                </div>
+                                <span class="ecosystem-tag">03 · Brands</span>
+                            </div>
+                            <h3>สำหรับแบรนด์และผู้สนับสนุน</h3>
+                            <p>
+                                ก้าวข้ามขีดจำกัดของสื่อ OOH แบบเดิมที่มักถูกมองข้าม
+                                เปลี่ยนงบโฆษณาให้กลายเป็นความช่วยเหลือที่จับต้องได้
+                                สร้างความประทับใจและภาพจำที่ดีในจังหวะที่ผู้บริโภคต้องการความช่วยเหลือจริง ๆ
+                            </p>
+                            <div class="ecosystem-pill">
+                                <i class="fas fa-check-circle"></i> Impactful OOH Media
+                            </div>
+                        </article>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================
+             4. HOW IT WORKS (6 STEPS)
+             ============================================================ -->
+        <section id="how-it-works" class="home-how-section">
+            <div class="container">
+                <div class="section-header" data-reveal>
+                    <span class="section-badge">How It Works</span>
+                    <h2 class="home-section-title">ขั้นตอนการรับผ้าอนามัยฟรี</h2>
+                    <p class="section-subtitle">
+                        รับผ้าอนามัยฟรีได้ทันทีใน 6 ขั้นตอนง่าย ๆ ที่ทุกตู้จ่ายของ Bare Minimum
+                    </p>
+                </div>
+
+                <div class="home-steps-track reveal-steps" id="home-steps-track" data-reveal>
+                    <svg class="home-steps-connectors" id="home-steps-connectors" aria-hidden="true"></svg>
+
+                    <div class="home-step-card" style="--step-i: 0;">
+                        <span class="home-step-num">1</span>
+                        <div class="home-step-icon"><i class="fas fa-map-marker-alt"></i></div>
+                        <div class="home-step-body">
+                            <h3>ค้นหาตู้จ่ายใกล้คุณ</h3>
+                            <p>เช็กจุดติดตั้งของ Bare Minimum ได้ที่หน้า <a href="locations" class="home-step-link">ค้นหาตู้จ่ายผ้าอนามัย</a></p>
+                        </div>
+                    </div>
+
+                    <div class="home-step-card" style="--step-i: 1;">
+                        <span class="home-step-num">2</span>
+                        <div class="home-step-icon"><i class="fab fa-line"></i></div>
+                        <div class="home-step-body">
+                            <h3>สมัครและลงทะเบียน</h3>
+                            <p>แอด LINE OA และกรอกข้อมูลที่เมนู "Member Details" ใน rich menu</p>
+                        </div>
+                    </div>
+
+                    <div class="home-step-card" style="--step-i: 2;">
+                        <span class="home-step-num">3</span>
+                        <div class="home-step-icon"><i class="fas fa-key"></i></div>
+                        <div class="home-step-body">
+                            <h3>รับรหัส 6 หลัก</h3>
+                            <p>กดปุ่ม "Request Dispense Code" ที่ด้านล่างของหน้าเว็บลงทะเบียน</p>
+                        </div>
+                    </div>
+
+                    <div class="home-step-card" style="--step-i: 3;">
+                        <span class="home-step-num">4</span>
+                        <div class="home-step-icon"><i class="fas fa-calculator"></i></div>
+                        <div class="home-step-body">
+                            <h3>ใส่รหัสที่หน้าตู้</h3>
+                            <p>กรอกรหัสลงบนหน้าจอดิจิทัลของตู้จ่าย</p>
+                        </div>
+                    </div>
+
+                    <div class="home-step-card" style="--step-i: 4;">
+                        <span class="home-step-num">5</span>
+                        <div class="home-step-icon"><i class="fas fa-gift"></i></div>
+                        <div class="home-step-body">
+                            <h3>รับผ้าอนามัยฟรี</h3>
+                            <p>รับผ้าอนามัยได้ทันทีจากช่องรับ</p>
+                        </div>
+                    </div>
+
+                    <div class="home-step-card" style="--step-i: 5;">
+                        <span class="home-step-num">6</span>
+                        <div class="home-step-icon"><i class="fas fa-star"></i></div>
+                        <div class="home-step-body">
+                            <h3>รับดีลพิเศษ</h3>
+                            <p>รอรับโปรโมชั่นและดีลพิเศษจากแบรนด์โปรดส่งตรงถึงแชทคุณ</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="home-how-actions" data-reveal>
+                    <a href="locations" class="btn btn-secondary btn-lg">
+                        <i class="fas fa-map-marker-alt"></i> ค้นหาตู้จ่ายใกล้คุณ
+                    </a>
+                    <a href="https://lin.ee/9WE7ZkA" class="btn home-btn-line btn-lg btn-member-trigger">
+                        <i class="fab fa-line"></i> เริ่มต้นสมัครสมาชิกฟรี
                     </a>
                 </div>
             </div>
         </section>
 
+        <!-- ============================================================
+             5. FOUNDER'S NOTE & ADVERTISE WITH US CTA
+             ============================================================ -->
+        <section id="founder-note" class="home-founder-section">
+            <div class="container">
+                <div class="founder-card reveal-founder" data-reveal>
+                    <div class="founder-photo-wrap">
+                        <img src="assets/founder.jpg?v=1"
+                            alt="ปัญญวีร์ พงษ์ดนตรี (ข้าวปั้น) ผู้ก่อตั้ง Bare Minimum Media"
+                            class="founder-photo-img"
+                            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                        <div class="founder-photo-placeholder" style="display: none;" aria-hidden="true">
+                            <i class="fas fa-user"></i>
+                            <span>Founder Photo<br><small>assets/founder.jpg</small></span>
+                        </div>
+                    </div>
 
+                    <div class="founder-content">
+                        <span class="section-badge">Founder’s Note</span>
+                        <blockquote class="founder-quote">
+                            <i class="fas fa-quote-left founder-quote-inline founder-quote-open" aria-hidden="true"></i>ผู้หญิงคือกำลังซื้อหลักที่ขับเคลื่อนการบริโภคกว่า 80%
+                            ถ้าแบรนด์อยากเข้าถึงใจผู้หญิง Bare Minimum คือโอกาสที่ดีที่สุดในการยืนเคียงข้างพวกเธอ<i class="fas fa-quote-right founder-quote-inline founder-quote-close" aria-hidden="true"></i>
+                        </blockquote>
+                        <div class="founder-signature">
+                            <p class="founder-name">— ปัญญวีร์ พงษ์ดนตรี (ข้าวปั้น)</p>
+                            <p class="founder-role">ผู้ก่อตั้ง, Bare Minimum Media</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Standalone Advertise With Us CTA -->
+                <div class="home-founder-cta" data-reveal>
+                    <a href="Advertise-With-Us.html" class="home-partner-text-link">
+                        <i class="fas fa-bullhorn"></i>
+                        <span>Advertise With Us</span>
+                        <i class="fas fa-arrow-right home-btn-arrow"></i>
+                    </a>
+                </div>
+            </div>
+        </section>
 
     </main>
 
@@ -297,7 +412,7 @@
     <footer class="footer">
         <div class="container footer-container">
             <div class="footer-brand">
-                <a href="#" class="logo-link">
+                <a href="./" class="logo-link">
                     <img src="assets/3.png" alt="Bare Minimum Logo" class="footer-logo">
                 </a>
                 <p class="footer-english-text">Advertising network that women actually welcome.</p>
@@ -354,8 +469,6 @@
         </div>
     </div>
 
-
-
     <!-- Toast Notification for Successful Form Submissions -->
     <div class="toast" id="toast">
         <div class="toast-content">
@@ -368,7 +481,7 @@
     </div>
 
     <!-- Custom JS -->
-    <script src="script.js?v=5.2"></script>
+    <script src="script.js?v=5.6"></script>
 </body>
 
 </html>
