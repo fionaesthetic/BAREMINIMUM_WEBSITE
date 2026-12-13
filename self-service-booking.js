@@ -367,7 +367,15 @@
         return list;
     }
 
+    function isMachineWeekPastEndDate(machineId, weekStartISO) {
+        const disp = state.dispensers.find(d => d.id === machineId);
+        if (!disp || !disp.published_end_date) return false;
+        const weekEndISO = toISO(addDays(parseISO(weekStartISO), 6));
+        return weekEndISO > disp.published_end_date;
+    }
+
     function isMachineWeekUnavailable(machineId, weekStartISO) {
+        if (isMachineWeekPastEndDate(machineId, weekStartISO)) return true;
         return Boolean(state.unavailable[machineId] && state.unavailable[machineId][weekStartISO]);
     }
 
@@ -388,7 +396,9 @@
             const disp = state.dispensers.find(d => d.id === mid);
             const name = disp ? disp.name : mid;
             weeks.forEach(wk => {
-                if (isMachineWeekUnavailable(mid, wk.start)) {
+                if (isMachineWeekPastEndDate(mid, wk.start)) {
+                    issues.push(`${name} สิ้นสุดบริการวันที่ ${formatThaiDate(disp.published_end_date, true)} (ไม่สามารถจองสัปดาห์ ${formatThaiDate(wk.start, true)} ได้)`);
+                } else if (isMachineWeekUnavailable(mid, wk.start)) {
                     issues.push(`${name} (${formatThaiDate(wk.start, true)} ไม่ว่าง)`);
                 }
             });
@@ -2712,13 +2722,14 @@
         const bodyRows = state.dispensers.map(m => {
             const pickedMachine = state.selectedDispenserIds.includes(m.id);
             const cells = weeks.map(wk => {
+                const isPastEnd = isMachineWeekPastEndDate(m.id, wk.start);
                 const isFull = isMachineWeekUnavailable(m.id, wk.start);
                 const isPast = wk.start < state.currentMonday;
                 const isTooSoon = !isPast && wk.start < (state.minStartMonday || defaultMinStartMondayISO);
                 const inRange = pickedMachine && Boolean(state.selectedStartMonday) && wk.start >= state.selectedStartMonday && wk.start <= effectiveEnd;
                 const ownBookings = myBookingsForMachineWeek(m.id, wk.start);
                 const selectable = isWeekSelectable(wk.start);
-                const capCls = isFull ? 'cap-full' : 'cap-ok';
+                const capCls = isPastEnd ? 'cap-muted' : (isFull ? 'cap-full' : 'cap-ok');
 
                 const ownTags = ownBookings.map(b => `
                     <span class="ss-own-chip" data-ss-jump-code="${escapeHtml(b.booking_code)}" title="คลิกเพื่อจัดการแคมเปญของคุณ">
@@ -2727,10 +2738,10 @@
                 `).join('');
 
                 return `
-                    <td class="ss-simple-cell ${inRange ? 'in-range' : ''} ${isFull ? 'is-full' : ''} ${isPast || isTooSoon ? 'is-past' : ''} ${selectable ? 'is-clickable' : ''}"
+                    <td class="ss-simple-cell ${inRange ? 'in-range' : ''} ${isFull && !isPastEnd ? 'is-full' : ''} ${isPast || isTooSoon || isPastEnd ? 'is-past' : ''} ${selectable ? 'is-clickable' : ''}"
                         ${selectable ? `data-ss-pick-week="${escapeHtml(wk.start)}"` : ''}>
                         <span class="ss-cap-badge ${capCls}">
-                            ${isPast ? 'ผ่านแล้ว' : isTooSoon ? `ล่วงหน้า ${state.advanceBookingDays} วัน` : (isFull ? 'เต็ม' : 'ว่าง')}
+                            ${isPast ? 'ผ่านแล้ว' : isTooSoon ? `ล่วงหน้า ${state.advanceBookingDays} วัน` : isPastEnd ? 'สิ้นสุดบริการ' : (isFull ? 'เต็ม' : 'ว่าง')}
                         </span>
                         ${ownTags}
                     </td>
@@ -2741,7 +2752,7 @@
                 <tr class="${pickedMachine ? '' : 'is-dimmed'}">
                     <td class="ss-simple-sticky">
                         <strong>${escapeHtml(m.name)}</strong>
-                        <small>${escapeHtml(m.location_type || '')}</small>
+                        <small>${escapeHtml(m.location_type || '')}${m.published_end_date ? ` · เปิดถึง ${escapeHtml(formatThaiDate(m.published_end_date, true))}` : ''}</small>
                     </td>
                     ${cells}
                 </tr>
