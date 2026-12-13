@@ -3264,12 +3264,13 @@
                         ? 'แคมเปญได้รับการยืนยัน (Confirmed) เรียบร้อยแล้ว — ไม่สามารถแก้ไขไฟล์วิดีโอได้ หากต้องการเปลี่ยนแปลงกรุณาติดต่อทีมงาน Bare Minimum'
                         : 'วิดีโอโฆษณาของคุณได้รับการยืนยันจากทีมงานเรียบร้อยแล้ว — ไม่สามารถแก้ไขหรือลบไฟล์วิดีโอได้ หากต้องการเปลี่ยนแปลงกรุณาติดต่อทีมงาน Bare Minimum'}
                         </div>
-                        ${b.video_ad_notes ? `
-                            <div class="ss-field" style="margin-top: 0.9rem;">
-                                <label>ข้อความโปรโมชั่นสำหรับประกาศบน LINE OA</label>
-                                <div style="padding:0.7rem 0.9rem;border-radius:10px;background:#faf9f7;border:1px solid rgba(34,34,34,0.08);font-size:0.86rem;">${escapeHtml(b.video_ad_notes)}</div>
+                        <div style="margin-top: 0.9rem; padding: 0.8rem 1rem; border-radius: 12px; background: #f0fdf4; border: 1px solid #bbf7d0; color: #065f46; font-size: 0.88rem; line-height: 1.5; display: flex; align-items: flex-start; gap: 0.55rem;">
+                            <i class="fab fa-line" style="font-size: 1.15rem; margin-top: 2px; color: #06c755; flex-shrink: 0;"></i>
+                            <div>
+                                <strong>ต้องการโปรโมทแคมเปญบน LINE OA ของ Bare Minimum?</strong><br>
+                                กรุณาติดต่อทีมงาน Bare Minimum ได้ที่ <a href="mailto:hello@bareminimum.co.th" style="color:#047857;font-weight:700;text-decoration:underline;">hello@bareminimum.co.th</a>
                             </div>
-                        ` : ''}
+                        </div>
                         <button type="button" class="btn btn-primary btn-full" style="margin-top: 1rem;" data-ss-goto="4">
                             ${getCustomerCampaignStatus(b).key === 'confirmed' ? 'ดูสถานะแคมเปญ &amp; ใบเสร็จรับเงิน →' : 'ดูสถานะแคมเปญ (Your Campaign Status) →'}
                         </button>
@@ -3279,7 +3280,7 @@
                                 <i class="fas fa-check-circle"></i>
                                 <div>
                                     <strong>อัปโหลดวิดีโอเรียบร้อยแล้ว</strong>
-                                    <span>คุณสามารถเปลี่ยนไฟล์วิดีโอหรือแก้ไขข้อความได้จนกว่าทีมงานจะยืนยันแคมเปญ</span>
+                                    <span>คุณสามารถเปลี่ยนไฟล์วิดีโอได้จนกว่าทีมงานจะยืนยันแคมเปญ</span>
                                 </div>
                             </div>
                         ` : ''}
@@ -3295,9 +3296,12 @@
                             </label>
                         </div>
 
-                        <div class="ss-field" style="margin-top: 0.9rem;">
-                            <label>ข้อความโปรโมชั่นสำหรับประกาศฟรีบน LINE OA (ไม่บังคับ)</label>
-                            <textarea id="ss-video-notes" rows="3" class="ss-input" placeholder="เช่น แจกโค้ดส่วนลด 15% สำหรับสมาชิก Bare Minimum หรือหมายเหตุเพิ่มเติมถึงทีมงาน">${escapeHtml(state.videoDraftNotes)}</textarea>
+                        <div style="margin-top: 0.9rem; padding: 0.8rem 1rem; border-radius: 12px; background: #f0fdf4; border: 1px solid #bbf7d0; color: #065f46; font-size: 0.88rem; line-height: 1.5; display: flex; align-items: flex-start; gap: 0.55rem;">
+                            <i class="fab fa-line" style="font-size: 1.15rem; margin-top: 2px; color: #06c755; flex-shrink: 0;"></i>
+                            <div>
+                                <strong>ต้องการโปรโมทแคมเปญบน LINE OA ของ Bare Minimum?</strong><br>
+                                กรุณาติดต่อทีมงาน Bare Minimum ได้ที่ <a href="mailto:hello@bareminimum.co.th" style="color:#047857;font-weight:700;text-decoration:underline;">hello@bareminimum.co.th</a>
+                            </div>
                         </div>
 
                         <button type="button" class="btn btn-primary btn-full" id="ss-save-video-btn" style="margin-top: 1rem;" ${state.savingVideo || state.uploadingVideo || !state.videoDraftURL ? 'disabled' : ''}>
@@ -3836,9 +3840,6 @@
             });
         }
 
-        const videoNotes = body.querySelector('#ss-video-notes');
-        if (videoNotes) videoNotes.addEventListener('input', e => { state.videoDraftNotes = e.target.value; });
-
         const saveVideo = body.querySelector('#ss-save-video-btn');
         if (saveVideo) saveVideo.addEventListener('click', handleSaveVideo);
 
@@ -3854,6 +3855,32 @@
         if (bookAnother) bookAnother.addEventListener('click', startNewCampaign);
         const rebookBtn = body.querySelector('#ss-rebook-cancelled-btn');
         if (rebookBtn) rebookBtn.addEventListener('click', startNewCampaign);
+    }
+
+    let savedPageScrollY = 0;
+
+    function lockBodyScrollForModal() {
+        savedPageScrollY = window.scrollY || window.pageYOffset || 0;
+        document.documentElement.style.overflow = 'hidden';
+        document.body.style.overflow = 'hidden';
+        document.body.style.position = 'fixed';
+        document.body.style.top = `-${savedPageScrollY}px`;
+        document.body.style.left = '0';
+        document.body.style.right = '0';
+        document.body.style.width = '100%';
+    }
+
+    function unlockBodyScrollForModal() {
+        document.documentElement.style.overflow = '';
+        document.body.style.overflow = '';
+        document.body.style.position = '';
+        document.body.style.top = '';
+        document.body.style.left = '';
+        document.body.style.right = '';
+        document.body.style.width = '';
+        if (savedPageScrollY > 0) {
+            window.scrollTo(0, savedPageScrollY);
+        }
     }
 
     function fitSelfServiceModal() {
@@ -3887,11 +3914,11 @@
             if (keyboardOpen) {
                 modal.style.top = `${Math.max(0, Math.round(vpTop))}px`;
                 modal.style.height = `${Math.round(vpH)}px`;
-                const fitContentH = Math.max(420, Math.min(HALF_DESKTOP_H, Math.floor((vpH - 16) / scale)));
+                const fitContentH = Math.max(420, Math.min(HALF_DESKTOP_H, Math.floor((vpH - 20) / scale)));
                 content.style.setProperty('--ss-scaled-h', `${fitContentH}px`);
             } else {
-                modal.style.top = '';
-                modal.style.height = '';
+                modal.style.top = `${Math.max(0, Math.round(vpTop))}px`;
+                modal.style.height = vv ? `${Math.round(vpH)}px` : '';
                 content.style.setProperty('--ss-scaled-h', `${HALF_DESKTOP_H}px`);
             }
         } else {
@@ -3903,6 +3930,20 @@
         }
     }
 
+    function scrollInputIntoModalBody(target) {
+        const modal = document.getElementById('modal-self-service');
+        const body = document.getElementById('ss-modal-body');
+        if (!modal || !body || !target || !body.contains(target)) return;
+        const content = modal.querySelector('.ss-modal-content');
+        const scale = (content && parseFloat(content.style.getPropertyValue('--ss-scale'))) || 1;
+        const bodyRect = body.getBoundingClientRect();
+        const targetRect = target.getBoundingClientRect();
+        const deltaVisual = (targetRect.top + targetRect.height / 2) - (bodyRect.top + bodyRect.height / 2);
+        if (Math.abs(deltaVisual) > 12) {
+            body.scrollTop += deltaVisual / scale;
+        }
+    }
+
     function openModal() {
         const modal = document.getElementById('modal-self-service');
         if (!modal) return;
@@ -3910,9 +3951,9 @@
         state.errorMsg = '';
         state.successMsg = '';
         state.showMyDrawer = false;
+        lockBodyScrollForModal();
         fitSelfServiceModal();
         modal.classList.add('active');
-        document.body.style.overflow = 'hidden';
         loadAvailabilityAndMyBookings();
     }
 
@@ -3923,7 +3964,7 @@
         modal.classList.remove('active');
         modal.style.top = '';
         modal.style.height = '';
-        document.body.style.overflow = '';
+        unlockBodyScrollForModal();
     }
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -3990,13 +4031,21 @@
             if (!state.isOpen || window.innerWidth >= 780) return;
             const target = e.target;
             if (!target || !target.matches || !target.matches('input, textarea, select')) return;
+            // Re-sync after iOS keyboard animates up, and scroll ONLY inside #ss-modal-body
+            // (never call scrollIntoView, which pushes the entire iOS visual viewport upward).
+            [100, 320].forEach(delay => {
+                setTimeout(() => {
+                    if (!state.isOpen) return;
+                    fitSelfServiceModal();
+                    scrollInputIntoModalBody(target);
+                }, delay);
+            });
+        });
+        modal.addEventListener('focusout', () => {
+            if (!state.isOpen || window.innerWidth >= 780) return;
             setTimeout(() => {
-                fitSelfServiceModal();
-                const body = document.getElementById('ss-modal-body');
-                if (body && body.contains(target)) {
-                    target.scrollIntoView({ block: 'center', behavior: 'smooth' });
-                }
-            }, 180);
+                if (state.isOpen) fitSelfServiceModal();
+            }, 150);
         });
         fitSelfServiceModal();
 
