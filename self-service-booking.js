@@ -1283,229 +1283,1180 @@
         return `${intText}บาท${readThaiInteger(decPart)}สตางค์`;
     }
 
-    // ---- Printable Official Thai Quotation PDF ----
-    function openQuotationPrint(booking) {
-        if (!booking) return;
-        const s = state.settings;
-        const docs = Array.isArray(booking.documents) ? booking.documents : [];
-        const doc = docs.find(d => d.doc_type === 'quotation_billing' || d.doc_type === 'quotation' || d.doc_type === 'billing_full')
-            || docs[0]
-            || {
-                doc_number: booking.booking_code,
-                issue_date: toISO(new Date()),
-                due_date: toISO(addDays(new Date(), Number(s.quotation_validity_days) || 7))
-            };
-        const cust = booking.customer || {};
-        const accent = s.doc_accent_color || '#222222';
-        const termsHtml = escapeHtml(s.quotation_terms || '1. สล็อตโฆษณาจะได้รับการยืนยันเมื่อได้รับหลักฐานการชำระเงินแล้วเท่านั้น\n2. กรุณาอัปโหลดไฟล์วิดีโอโฆษณา 15 วินาที (9:16 MP4 ไม่มีเสียง) และรอการยืนยันจากทีมงาน Bare Minimum').replace(/\n/g, '<br>');
+    const DOC_THAI_MONTHS = [
+        'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+        'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
+    ];
+    const DOC_THAI_MONTHS_SHORT = [
+        'ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.',
+        'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'
+    ];
 
-        const html = `<!DOCTYPE html>
-<html lang="th"><head><meta charset="UTF-8"><title>ใบเสนอราคา / ใบแจ้งหนี้ ${escapeHtml(doc.doc_number)}</title>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-*{box-sizing:border-box}body{font-family:'IBM Plex Sans Thai',sans-serif;color:#1f2937;margin:0;padding:28px;background:#f3f4f6}
-.sheet{max-width:820px;margin:0 auto;background:#fff;padding:36px 40px;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.08)}
-.top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;border-bottom:2px solid ${accent};padding-bottom:18px;margin-bottom:20px}
-.brand-logo{max-height:54px;margin-bottom:8px}.doc-title{font-size:22px;font-weight:700;color:${accent};text-align:right}
-.doc-sub{font-size:13px;color:#6b7280;text-align:right}.meta-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:20px;margin-bottom:20px;font-size:13px;line-height:1.6}
-.box{background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:14px 16px}.box-title{font-weight:700;color:${accent};margin-bottom:6px}
-table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13px}th{background:${accent};color:#fff;text-align:left;padding:10px 12px}
-td{padding:11px 12px;border-bottom:1px solid #e5e7eb;vertical-align:top}.num{text-align:right;white-space:nowrap}
-.summary{width:320px;margin-left:auto;font-size:13px}.summary-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f3f4f6}
-.summary-total{font-size:16px;font-weight:700;color:${accent};border-top:2px solid ${accent};border-bottom:2px solid ${accent};padding:9px 0;margin-top:6px}
-.bank-box{margin-top:20px;background:#faf0ee;border:1px solid #e5a89e;border-radius:8px;padding:14px 16px;font-size:13px}
-.terms{margin-top:16px;font-size:12px;color:#4b5563;line-height:1.65}.sig-row{margin-top:32px;display:flex;justify-content:flex-end}
-.sig-box{text-align:center;min-width:220px;font-size:12.5px}.sig-img{max-height:60px;margin-bottom:4px}
-.print-actions{max-width:820px;margin:0 auto 14px;display:flex;justify-content:flex-end}
-.btn-print{background:#222;color:#fff;border:none;padding:10px 20px;border-radius:999px;font-family:inherit;font-weight:600;cursor:pointer}
-@media print{body{background:#fff;padding:0}.sheet{box-shadow:none;padding:12px}.print-actions{display:none}}
-</style></head><body>
-<div class="print-actions"><button class="btn-print" onclick="window.print()">🖨️ พิมพ์ / บันทึกเป็น PDF</button></div>
-<div class="sheet">
-  <div class="top">
-    <div>
-      ${s.company_logo_url ? `<img src="${escapeHtml(s.company_logo_url)}" class="brand-logo" alt="Logo">` : ''}
-      <div style="font-weight:700;font-size:16px;">${escapeHtml(s.company_name_th || 'บริษัท แบร์ มินิมัม มีเดีย จำกัด')}</div>
-      <div style="font-size:12px;color:#4b5563;">${escapeHtml(s.company_name_en || 'Bare Minimum Media Co., Ltd.')}</div>
-      ${s.address ? `<div style="font-size:12px;color:#4b5563;margin-top:3px;">${escapeHtml(s.address)}</div>` : ''}
-      <div style="font-size:12px;color:#4b5563;">${s.tax_id ? `เลขผู้เสียภาษี: ${escapeHtml(s.tax_id)} (${escapeHtml(s.branch_name || 'สำนักงานใหญ่')}) · ` : ''}${escapeHtml(s.email || 'hello@bareminimum.co.th')}${s.phone ? ` · ${escapeHtml(s.phone)}` : ''}</div>
-    </div>
-    <div>
-      <div class="doc-title">ใบเสนอราคา / ใบแจ้งหนี้</div>
-      <div class="doc-sub">QUOTATION / INVOICE</div>
-      <div style="margin-top:8px;font-size:12.5px;text-align:right;line-height:1.6;">
-        <div><strong>เลขที่เอกสาร:</strong> ${escapeHtml(doc.doc_number)}</div>
-        <div><strong>รหัสจอง:</strong> ${escapeHtml(booking.booking_code)}</div>
-        <div><strong>วันที่:</strong> ${escapeHtml(formatThaiDate(doc.issue_date, false))}</div>
-        ${doc.due_date ? `<div><strong>ใช้ได้ถึง:</strong> ${escapeHtml(formatThaiDate(doc.due_date, false))}</div>` : ''}
-      </div>
-    </div>
-  </div>
-  <div class="meta-grid">
-    <div class="box">
-      <div class="box-title">ข้อมูลลูกค้า</div>
-      <div><strong>${escapeHtml(cust.company_name || '-')}</strong></div>
-      ${cust.tax_id ? `<div>เลขผู้เสียภาษี: ${escapeHtml(cust.tax_id)} (${escapeHtml(cust.branch_name || 'สำนักงานใหญ่')})</div>` : ''}
-      ${cust.address ? `<div>ที่อยู่: ${escapeHtml(cust.address)}</div>` : ''}
-      <div>ผู้ติดต่อ: ${escapeHtml(cust.contact_person || '-')} · ${escapeHtml(cust.contact_phone || '')} · ${escapeHtml(cust.contact_email || '')}</div>
-    </div>
-    <div class="box">
-      <div class="box-title">รายละเอียดแคมเปญ</div>
-      ${booking.campaign_name ? `<div><strong>แคมเปญ:</strong> ${escapeHtml(booking.campaign_name)}</div>` : ''}
-      <div><strong>ช่วงออกอากาศ:</strong> ${escapeHtml(formatThaiDate(booking.start_date, true))} – ${escapeHtml(formatThaiDate(booking.end_date, true))} (${booking.weeks_count} สัปดาห์)</div>
-      <div><strong>จุดติดตั้ง:</strong> ${escapeHtml((booking.dispenser_names || []).join(', '))}</div>
-      <div><strong>สล็อต:</strong> ${booking.slots_per_week} สล็อต/ตู้/สัปดาห์ (รวม ${booking.total_units} หน่วย)</div>
-    </div>
-  </div>
-  <table>
-    <thead><tr><th style="width:45px;">#</th><th>รายการ</th><th class="num">จำนวน</th><th class="num">ราคา/หน่วย</th><th class="num">รวม (บาท)</th></tr></thead>
-    <tbody><tr>
-      <td>1</td>
-      <td><strong>${escapeHtml(booking.sku_name || s.default_sku_name)}</strong><div style="font-size:12px;color:#6b7280;margin-top:4px;">${escapeHtml((booking.dispenser_names || []).join(', '))} · ${escapeHtml(formatThaiDate(booking.start_date, true))} – ${escapeHtml(formatThaiDate(booking.end_date, true))}</div></td>
-      <td class="num">${booking.total_units}</td><td class="num">${formatTHB(booking.unit_price)}</td><td class="num">${formatTHB(booking.subtotal)}</td>
-    </tr></tbody>
-  </table>
-  <div class="summary">
-    <div class="summary-row"><span>รวมเป็นเงิน</span><span>฿${formatTHB(booking.subtotal)}</span></div>
-    ${booking.apply_vat ? `<div class="summary-row"><span>VAT ${booking.vat_rate}%</span><span>฿${formatTHB(booking.vat_amount)}</span></div>` : ''}
-    <div class="summary-row summary-total"><span>ยอดรวมทั้งสิ้น</span><span>฿${formatTHB(booking.total_amount)}</span></div>
-    ${!booking.wht_exempt && booking.wht_amount > 0 ? `<div class="summary-row"><span>หัก ณ ที่จ่าย (${booking.wht_rate}%)</span><span>-฿${formatTHB(booking.wht_amount)}</span></div>` : ''}
-    <div class="summary-row" style="font-weight:700;"><span>ยอดสุทธิที่ต้องโอน</span><span>฿${formatTHB(booking.net_payable)}</span></div>
-  </div>
-  ${s.bank_account_number ? `<div class="bank-box"><strong>ข้อมูลบัญชีรับโอน:</strong> ${escapeHtml(s.bank_name || '-')} ${s.bank_branch ? `(สาขา ${escapeHtml(s.bank_branch)})` : ''} · ชื่อบัญชี: ${escapeHtml(s.bank_account_name || '-')} · เลขที่บัญชี: <strong>${escapeHtml(s.bank_account_number)}</strong></div>` : ''}
-  <div class="terms"><strong>หมายเหตุ:</strong><br>${termsHtml}</div>
-  <div class="sig-row"><div class="sig-box">${s.authorized_signature_url ? `<img src="${escapeHtml(s.authorized_signature_url)}" class="sig-img" alt="Signature"><br>` : '<div style="height:48px;"></div>'}<div style="border-top:1px solid #9ca3af;padding-top:6px;"><strong>${escapeHtml(s.authorized_signer_name || s.company_name_th || 'ผู้มีอำนาจลงนาม')}</strong><br><span>${escapeHtml(s.authorized_signer_title || 'ผู้มีอำนาจลงนาม')}</span></div></div></div>
-</div></body></html>`;
+    function formatDocThaiDate(dateStr, short = false) {
+        if (!dateStr) return '-';
+        const clean = String(dateStr).slice(0, 10);
+        const parts = clean.split('-');
+        if (parts.length !== 3) return dateStr;
+        const year = parseInt(parts[0], 10);
+        const monthIdx = parseInt(parts[1], 10) - 1;
+        const day = parseInt(parts[2], 10);
+        if (isNaN(year) || isNaN(monthIdx) || isNaN(day) || monthIdx < 0 || monthIdx > 11) {
+            return dateStr;
+        }
+        const beYear = year + 543;
+        const monthName = short ? DOC_THAI_MONTHS_SHORT[monthIdx] : DOC_THAI_MONTHS[monthIdx];
+        return `${day} ${monthName} ${beYear}`;
+    }
 
-        const win = window.open('', '_blank', 'width=900,height=800');
-        if (win) {
-            win.document.open();
-            win.document.write(html);
-            win.document.close();
+    function formatDocThaiDateTime(isoStr) {
+        if (!isoStr) return '-';
+        const d = new Date(isoStr);
+        if (isNaN(d.getTime())) return isoStr;
+        const parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Asia/Bangkok',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false
+        }).formatToParts(d);
+        const get = (t) => parts.find((p) => p.type === t)?.value || '00';
+        const datePart = formatDocThaiDate(`${get('year')}-${get('month')}-${get('day')}`, true);
+        const hour = get('hour') === '24' ? '00' : get('hour');
+        return `${datePart} เวลา ${hour}:${get('minute')} น.`;
+    }
+
+    function formatDocMultilineHTML(text) {
+        return escapeHtml(String(text || '').trim()).replace(/\r?\n/g, '<br/>');
+    }
+
+    function getThaiDocumentMeta(docType, applyVAT) {
+        switch (docType) {
+            case 'quotation':
+            case 'quotation_billing':
+            case 'billing_full':
+                return {
+                    thTitle: 'ใบเสนอราคา / ใบแจ้งหนี้',
+                    enTitle: 'QUOTATION / INVOICE',
+                    badge: 'ต้นฉบับ · ORIGINAL',
+                    isReceipt: false,
+                    isQuotation: true,
+                    accent: '#111111'
+                };
+            case 'receipt_deposit':
+                return {
+                    thTitle: applyVAT ? 'ใบกำกับภาษี / ใบเสร็จรับเงินมัดจำ' : 'ใบเสร็จรับเงินมัดจำ',
+                    enTitle: applyVAT ? 'TAX INVOICE / DEPOSIT RECEIPT' : 'DEPOSIT RECEIPT',
+                    badge: 'ต้นฉบับ · ORIGINAL',
+                    isReceipt: true,
+                    isQuotation: false,
+                    accent: '#111111'
+                };
+            case 'receipt_remaining':
+                return {
+                    thTitle: applyVAT ? 'ใบกำกับภาษี / ใบเสร็จรับเงิน (ส่วนที่เหลือ)' : 'ใบเสร็จรับเงิน (ส่วนที่เหลือ)',
+                    enTitle: applyVAT ? 'TAX INVOICE / RECEIPT (REMAINING)' : 'RECEIPT (REMAINING BALANCE)',
+                    badge: 'ต้นฉบับ · ORIGINAL',
+                    isReceipt: true,
+                    isQuotation: false,
+                    accent: '#111111'
+                };
+            case 'receipt_full':
+                return {
+                    thTitle: applyVAT ? 'ใบกำกับภาษี / ใบเสร็จรับเงิน' : 'ใบเสร็จรับเงิน',
+                    enTitle: applyVAT ? 'TAX INVOICE / RECEIPT' : 'RECEIPT',
+                    badge: 'ต้นฉบับ · ORIGINAL',
+                    isReceipt: true,
+                    isQuotation: false,
+                    accent: '#111111'
+                };
+            default:
+                return {
+                    thTitle: 'ใบเสนอราคา / ใบแจ้งหนี้',
+                    enTitle: 'QUOTATION / INVOICE',
+                    badge: 'ต้นฉบับ · ORIGINAL',
+                    isReceipt: false,
+                    isQuotation: true,
+                    accent: '#111111'
+                };
         }
     }
 
-    // ---- Printable Official Thai Receipt PDF (Available ONLY after Campaign Status is Confirmed) ----
+    async function inlineImageToDataURL(url) {
+        const clean = String(url || '').trim();
+        if (!clean || clean.startsWith('data:')) return clean;
+        try {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 4000);
+            const res = await fetch(clean, { mode: 'cors', signal: controller.signal });
+            clearTimeout(timer);
+            if (!res.ok) return clean;
+            const blob = await res.blob();
+            return await new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : clean);
+                reader.onerror = () => resolve(clean);
+                reader.readAsDataURL(blob);
+            });
+        } catch {
+            return clean;
+        }
+    }
+
+    // ---- Official Thai A4 Document Engine (Exact match with Backoffice thaiDocuments.js) ----
+    function buildThaiDocumentHTML({ doc, booking, settings }) {
+        const applyVAT = Boolean(booking?.apply_vat);
+        const baseMeta = getThaiDocumentMeta(doc.doc_type, applyVAT);
+        const customAccent =
+            settings?.doc_accent_color && /^#[0-9a-fA-F]{3,8}$/.test(settings.doc_accent_color.trim())
+                ? settings.doc_accent_color.trim()
+                : '';
+        const meta = {
+            ...baseMeta,
+            accent: customAccent || baseMeta.accent
+        };
+        const cust = booking?.customer || {};
+
+        const companyNameTH = settings?.company_name_th || 'บริษัท แบร์ มินิมัม มีเดีย จำกัด';
+        const companyNameEN = settings?.company_name_en || 'Bare Minimum Media Co., Ltd.';
+        const companyBranch = settings?.branch_name || 'สำนักงานใหญ่';
+        const companyTaxID = String(settings?.tax_id || '').trim();
+        const companyAddress = String(settings?.address || '').trim();
+        const companyPhone = String(settings?.phone || '').trim();
+        const companyEmail = String(settings?.email || '').trim();
+        const companyContactLine = [
+            companyPhone ? `โทร: ${escapeHtml(companyPhone)}` : '',
+            companyEmail ? `อีเมล: ${escapeHtml(companyEmail)}` : ''
+        ]
+            .filter(Boolean)
+            .join(' | ');
+
+        const custAddress = String(cust.address || '').trim();
+        const custTaxID = String(cust.tax_id || '').trim();
+        const custPerson = String(cust.contact_person || '').trim();
+        const custPhone = String(cust.contact_phone || '').trim();
+        const custEmail = String(cust.contact_email || '').trim();
+        const custLegacyContact = !custPhone && !custEmail ? String(cust.contact_detail || '').trim() : '';
+
+        const dispensers = Array.isArray(booking?.dispenser_names) ? booking.dispenser_names : [];
+        const periodStr = `${formatDocThaiDate(booking?.start_date, true)} – ${formatDocThaiDate(booking?.end_date, true)} (${booking?.weeks_count || 1} สัปดาห์)`;
+        const unitLabel = `${booking?.total_units || 1} สล็อต·สัปดาห์`;
+
+        const linkedPayment =
+            doc.payment_id && Array.isArray(booking?.payments)
+                ? booking.payments.find((p) => p.id === doc.payment_id)
+                : null;
+
+        const isPartialOrInstallment =
+            doc.doc_type === 'billing_deposit' ||
+            doc.doc_type === 'billing_remaining' ||
+            doc.doc_type === 'receipt_deposit' ||
+            doc.doc_type === 'receipt_remaining';
+
+        const installmentNote =
+            doc.doc_type === 'billing_deposit'
+                ? booking?.deposit_type === 'amount'
+                    ? 'เรียกเก็บงวดมัดจำเพื่อยืนยันการจองสล็อตโฆษณา'
+                    : `เรียกเก็บงวดมัดจำ ${booking?.deposit_percent || 50}% เพื่อยืนยันการจองสล็อตโฆษณา`
+                : doc.doc_type === 'billing_remaining'
+                    ? `เรียกเก็บยอดคงเหลือ (หักยอดชำระแล้ว ${formatTHB(booking?.settled_amount || 0)} บาท จากยอดรวม ${formatTHB(booking?.total_amount || 0)} บาท)`
+                    : doc.doc_type === 'receipt_deposit'
+                        ? booking?.deposit_type === 'amount'
+                            ? 'รับชำระค่ามัดจำของแคมเปญโฆษณา'
+                            : `รับชำระค่ามัดจำ ${booking?.deposit_percent || 50}% ของแคมเปญโฆษณา`
+                        : doc.doc_type === 'receipt_remaining'
+                            ? 'รับชำระงวดส่วนที่เหลือของแคมเปญโฆษณา'
+                            : '';
+
+        const dueDateLabel = meta.isQuotation ? 'ยืนราคาถึงวันที่' : 'วันครบกำหนดชำระ';
+
+        const itemDescHTML = `
+    <div style="font-weight:600; color:#111111; margin-bottom:4px; font-size:12.5px;">
+      ${escapeHtml(booking?.sku_name || settings?.default_sku_name || 'ค่าบริการสื่อโฆษณาหน้าจอดิจิทัล ณ จุดบริการ (Place-based Digital Screen Ads) รายสัปดาห์')}
+    </div>
+    ${booking?.campaign_name ? `<div style="font-size:11.5px; color:#262626; margin-bottom:3px;">แคมเปญ: <strong>${escapeHtml(booking.campaign_name)}</strong></div>` : ''}
+    <div style="font-size:11.2px; color:#525252; line-height:1.6;">
+      ระยะเวลาออกอากาศ: ${escapeHtml(periodStr)} (จันทร์–อาทิตย์)<br/>
+      จำนวนสล็อต: ${escapeHtml(booking?.slots_per_week || 1)} สล็อต/ตู้/สัปดาห์ × ${escapeHtml(dispensers.length)} ตู้ × ${escapeHtml(booking?.weeks_count || 1)} สัปดาห์ (${escapeHtml(unitLabel)})<br/>
+      จุดติดตั้ง: ${escapeHtml(dispensers.join(', ') || '-')}
+      ${booking?.package_notes ? `<br/>รายละเอียด: ${escapeHtml(booking.package_notes)}` : ''}
+      ${installmentNote ? `<br/><span style="color:#111111; font-weight:600;">${escapeHtml(installmentNote)}</span>` : ''}
+    </div>
+  `;
+
+        const rowQty = isPartialOrInstallment ? '1 งวด' : `${booking?.total_units || 1} หน่วย`;
+        const rowUnitPrice = isPartialOrInstallment
+            ? formatTHB(doc.amount_subtotal)
+            : formatTHB(booking?.unit_price || 0);
+        const rowLineAmount = isPartialOrInstallment
+            ? formatTHB(doc.amount_subtotal)
+            : formatTHB((booking?.total_units || 1) * (booking?.unit_price || 0));
+
+        const showDiscount = !isPartialOrInstallment && Number(booking?.discount_amount || 0) > 0;
+        const showWHT = !booking?.wht_exempt && Number(doc.amount_wht || 0) > 0;
+        const isQuotationDepositMode =
+            !meta.isReceipt &&
+            !isPartialOrInstallment &&
+            booking?.billing_mode === 'deposit_50';
+        const depositType = booking?.deposit_type === 'amount' ? 'amount' : 'percent';
+        const depositPct = Number(booking?.deposit_percent || 50);
+        const docTotalNum = Number(doc.amount_total || 0);
+        const depositAmount = isQuotationDepositMode
+            ? depositType === 'amount'
+                ? Math.min(docTotalNum, Math.max(0, Math.round(Number(booking?.deposit_amount || 0) * 100) / 100))
+                : Math.round(docTotalNum * depositPct) / 100
+            : 0;
+        const depositRatio = docTotalNum > 0 ? depositAmount / docTotalNum : 0;
+        const depositLabelShort = depositType === 'amount' ? 'ยอดมัดจำ' : `ยอดมัดจำ ${depositPct}%`;
+        const remainingAfterDeposit = isQuotationDepositMode
+            ? Math.max(0, Math.round((docTotalNum - depositAmount) * 100) / 100)
+            : 0;
+        const depositWHT = isQuotationDepositMode && showWHT
+            ? Math.round(Number(doc.amount_wht || 0) * depositRatio * 100) / 100
+            : 0;
+        const remainingWHT = isQuotationDepositMode && showWHT
+            ? Math.max(0, Math.round((Number(doc.amount_wht || 0) - depositWHT) * 100) / 100)
+            : 0;
+        const depositNetPayable = Math.max(0, Math.round((depositAmount - depositWHT) * 100) / 100);
+        const remainingNetPayable = Math.max(0, Math.round((remainingAfterDeposit - remainingWHT) * 100) / 100);
+
+        const priorSettledAmount =
+            !meta.isReceipt && !isPartialOrInstallment
+                ? Math.max(0, Math.round(Number(booking?.settled_amount || 0) * 100) / 100)
+                : 0;
+        const hasPriorPaymentOnQuotation = priorSettledAmount > 0.005;
+        const remainingAfterPaid = hasPriorPaymentOnQuotation
+            ? Math.max(0, Math.round((docTotalNum - priorSettledAmount) * 100) / 100)
+            : 0;
+        const priorWHTCredited = Math.max(0, Math.round(Number(booking?.wht_credited_amount || 0) * 100) / 100);
+        const remainingWHTAfterPaid =
+            hasPriorPaymentOnQuotation && showWHT && remainingAfterPaid > 0
+                ? Math.max(0, Math.round((Number(doc.amount_wht || 0) - priorWHTCredited) * 100) / 100)
+                : 0;
+        const remainingNetAfterPaid = Math.max(
+            0,
+            Math.round((remainingAfterPaid - remainingWHTAfterPaid) * 100) / 100
+        );
+
+        let paymentBlockHTML = '';
+        const defaultQuotationTerms =
+            '1. สล็อตโฆษณาจะได้รับการยืนยัน (Confirmed) เมื่อได้รับหลักฐานการชำระเงินแล้วเท่านั้น\n2. กรุณาอัปโหลดไฟล์วิดีโอโฆษณาความยาว 15 วินาที (9:16 MP4) อย่างน้อย 7 วันก่อนวันเริ่มออกอากาศ\n3. กรณีนิติบุคคลหักภาษี ณ ที่จ่าย ค่าโฆษณา 2% กรุณาส่งหนังสือรับรองฯ (50 ทวิ) ประกอบการออกใบเสร็จ';
+        const defaultInvoiceNotes =
+            'กรุณาชำระเงินภายในวันครบกำหนด และส่งหลักฐานการชำระเงินพร้อมหนังสือรับรองหัก ณ ที่จ่าย (50 ทวิ) หากมี';
+        const defaultReceiptNotes =
+            'ใบเสร็จรับเงินนี้จะสมบูรณ์ต่อเมื่อบริษัทฯ ได้รับเงินโอนครบถ้วนเรียบร้อยแล้ว ขอขอบคุณที่ใช้บริการ';
+
+        if (meta.isReceipt) {
+            const paymentsList = linkedPayment
+                ? [linkedPayment]
+                : Array.isArray(booking?.payments)
+                    ? booking.payments
+                    : [];
+            const paymentLines = paymentsList
+                .map(
+                    (p) =>
+                        `<div>• โอนเงินผ่านธนาคาร จำนวน <strong>${formatTHB(p.amount)} บาท</strong>${Number(p.wht_amount || 0) > 0 ? ` (หัก ณ ที่จ่าย 50 ทวิ ${formatTHB(p.wht_amount)} บาท)` : ''} — วันที่ชำระ ${escapeHtml(formatDocThaiDateTime(p.payment_date))}</div>`
+                )
+                .join('');
+            const receiptNoteText =
+                settings?.receipt_notes !== undefined && settings?.receipt_notes !== null && String(settings.receipt_notes).trim() !== ''
+                    ? settings.receipt_notes
+                    : defaultReceiptNotes;
+            paymentBlockHTML = `
+      <div class="info-box-section">
+        <div class="section-heading">ข้อมูลการรับชำระเงิน (Payment Confirmation)</div>
+        <div style="font-size:12.5px; color:#374151; line-height:1.6;">
+          ${paymentLines || '<div>• ชำระโดยการโอนเงินผ่านธนาคารเรียบร้อยแล้ว</div>'}
+          ${doc.notes ? `<div style="margin-top:4px; color:#4b5563;">หมายเหตุเอกสาร: ${escapeHtml(doc.notes)}</div>` : ''}
+          ${receiptNoteText.trim() ? `<div style="margin-top:6px; padding-top:6px; border-top:1px dashed #e5e7eb; font-size:11.5px; color:#4b5563;">${formatDocMultilineHTML(receiptNoteText)}</div>` : ''}
+        </div>
+      </div>
+    `;
+        } else {
+            const termsText = meta.isQuotation
+                ? (settings?.quotation_terms !== undefined && settings?.quotation_terms !== null && String(settings.quotation_terms).trim() !== ''
+                    ? settings.quotation_terms
+                    : defaultQuotationTerms)
+                : (settings?.invoice_notes !== undefined && settings?.invoice_notes !== null && String(settings.invoice_notes).trim() !== ''
+                    ? settings.invoice_notes
+                    : defaultInvoiceNotes);
+            paymentBlockHTML = `
+      <div class="info-box-section">
+        <div class="section-heading">${meta.isQuotation ? 'ข้อมูลการชำระเงินและเงื่อนไขใบเสนอราคา (Payment &amp; Terms)' : 'ข้อมูลการชำระเงินและหมายเหตุใบแจ้งหนี้ (Payment &amp; Notes)'}</div>
+        <div class="bank-grid">
+          <div>
+            <strong>ช่องทางโอนเงิน:</strong> ${escapeHtml(settings?.bank_name || 'กรุณาระบุชื่อธนาคารในการตั้งค่าบริษัท')}${settings?.bank_branch ? ` (${escapeHtml(settings.bank_branch)})` : ''}<br/>
+            <strong>ชื่อบัญชี:</strong> ${escapeHtml(settings?.bank_account_name || companyNameTH)}<br/>
+            <strong>เลขที่บัญชี:</strong> <span style="font-size:13.5px; font-weight:700; letter-spacing:0.3px;">${escapeHtml(settings?.bank_account_number || '-')}</span>
+          </div>
+          <div style="font-size:11.5px; color:#4b5563; line-height:1.55;">
+            ${formatDocMultilineHTML(termsText)}
+          </div>
+        </div>
+      </div>
+    `;
+        }
+
+        const footerNoteHTML =
+            settings?.document_footer_note && settings.document_footer_note.trim()
+                ? `<div class="doc-footer-note">${formatDocMultilineHTML(settings.document_footer_note)}</div>`
+                : '';
+
+        const signatureImgHTML = settings?.authorized_signature_url
+            ? `<img src="${escapeHtml(settings.authorized_signature_url)}" crossorigin="anonymous" alt="Authorized Signature" class="sig-img" />`
+            : `<div class="sig-placeholder">(ยังไม่ได้อัปโหลดลายเซ็นผู้มีอำนาจ)</div>`;
+
+        const companyLogoHTML = settings?.company_logo_url
+            ? `<div class="company-logo-wrap"><img src="${escapeHtml(settings.company_logo_url)}" crossorigin="anonymous" alt="${escapeHtml(companyNameEN)}" class="company-logo-img" /></div>`
+            : '';
+
+        const safeFilename = `${String(doc.doc_number || 'document').replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
+
+        return `<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(meta.thTitle)} - ${escapeHtml(doc.doc_number)}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"><\/script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"><\/script>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Be Vietnam Pro', 'Be Vietnam', 'Noto Sans Thai', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #f3f1ed;
+      color: #111111;
+      font-size: 12px;
+      line-height: 1.5;
+      font-variant-numeric: tabular-nums;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: #171717;
+      color: #ffffff;
+      padding: 11px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .toolbar-title {
+      font-weight: 500;
+      font-size: 13px;
+      letter-spacing: 0.2px;
+    }
+    .toolbar-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .toolbar-btn {
+      border: none;
+      border-radius: 6px;
+      padding: 7px 14px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .toolbar-btn-primary {
+      background: #ffffff;
+      color: #111111;
+    }
+    .toolbar-btn-secondary {
+      background: rgba(255,255,255,0.14);
+      color: #ffffff;
+    }
+    .a4-viewport {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      padding: 18px 0;
+      overflow: hidden;
+    }
+    .a4-sheet {
+      width: 210mm;
+      height: 296mm;
+      max-height: 296mm;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 13mm 15mm 12mm;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.08);
+      border: 1px solid #e5e5e5;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      page-break-after: avoid;
+      break-after: avoid;
+      page-break-inside: avoid;
+      break-inside: avoid;
+      transform-origin: top center;
+    }
+    .doc-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 18px;
+      padding-bottom: 11px;
+      border-bottom: 1.5px solid ${meta.accent};
+      margin-bottom: 13px;
+      flex-shrink: 0;
+    }
+    .company-block {
+      flex: 1.35;
+    }
+    .company-logo-wrap {
+      margin-bottom: 7px;
+    }
+    .company-logo-img {
+      max-height: 38px;
+      max-width: 155px;
+      object-fit: contain;
+      display: block;
+    }
+    .company-name-th {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #111111;
+      line-height: 1.28;
+    }
+    .company-name-en {
+      font-size: 10.5px;
+      font-weight: 500;
+      color: #525252;
+      margin-bottom: 4px;
+      letter-spacing: 0.2px;
+    }
+    .company-meta {
+      font-size: 10.4px;
+      color: #525252;
+      line-height: 1.48;
+    }
+    .doc-title-block {
+      flex: 1;
+      text-align: right;
+    }
+    .doc-badge {
+      display: inline-block;
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.9px;
+      color: #737373;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+    .doc-title-th {
+      font-size: 17px;
+      font-weight: 700;
+      color: ${meta.accent};
+      line-height: 1.22;
+      letter-spacing: -0.2px;
+    }
+    .doc-title-en {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: #737373;
+      letter-spacing: 1px;
+      margin-bottom: 8px;
+    }
+    .doc-meta-table {
+      margin-left: auto;
+      font-size: 10.6px;
+      border-collapse: collapse;
+    }
+    .doc-meta-table td {
+      padding: 1.5px 0 1.5px 10px;
+    }
+    .doc-meta-table td:first-child {
+      color: #737373;
+      text-align: right;
+    }
+    .doc-meta-table td:last-child {
+      font-weight: 600;
+      color: #111111;
+      text-align: right;
+    }
+    .customer-card {
+      padding: 0 0 11px;
+      border-bottom: 1px solid #e5e5e5;
+      margin-bottom: 13px;
+      flex-shrink: 0;
+    }
+    .customer-card-title {
+      font-size: 9px;
+      font-weight: 600;
+      color: #737373;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      margin-bottom: 4px;
+    }
+    .customer-grid {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 14px;
+      font-size: 11px;
+      line-height: 1.48;
+    }
+    .items-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 13px;
+      flex-shrink: 0;
+    }
+    .items-table th {
+      background: transparent;
+      color: #111111;
+      font-weight: 600;
+      font-size: 10.6px;
+      letter-spacing: 0.2px;
+      padding: 7px 7px;
+      text-align: left;
+      border-top: 1.5px solid ${meta.accent};
+      border-bottom: 1px solid ${meta.accent};
+    }
+    .items-table th.num, .items-table td.num {
+      text-align: right;
+    }
+    .items-table th.center, .items-table td.center {
+      text-align: center;
+    }
+    .items-table td {
+      padding: 10px 7px;
+      border-bottom: 1px solid #e5e5e5;
+      vertical-align: top;
+      font-size: 11.2px;
+    }
+    .totals-wrapper {
+      display: grid;
+      grid-template-columns: 1.02fr 1.18fr;
+      gap: 20px;
+      align-items: start;
+      margin-bottom: 14px;
+      flex-shrink: 0;
+    }
+    .baht-text-box {
+      background: #fafafa;
+      border-left: 2px solid ${meta.accent};
+      padding: 8px 11px;
+      font-size: 11px;
+    }
+    .baht-text-label {
+      font-size: 9px;
+      color: #737373;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 2px;
+    }
+    .baht-text-val {
+      font-weight: 600;
+      font-size: 11.4px;
+      color: #111111;
+    }
+    .vat-note {
+      margin-top: 8px;
+      font-size: 10px;
+      color: #525252;
+      line-height: 1.52;
+    }
+    .totals-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.2px;
+    }
+    .totals-table td {
+      padding: 4.5px 4px;
+      border-bottom: 1px solid #ededed;
+      color: #262626;
+    }
+    .totals-table td:last-child {
+      text-align: right;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .totals-table tr.grand-row td {
+      background: transparent;
+      color: #111111;
+      font-weight: 700;
+      font-size: 12.4px;
+      border-top: 1.5px solid ${meta.accent};
+      border-bottom: 1.5px solid ${meta.accent};
+      padding: 7px 4px;
+    }
+    .totals-table tr.installment-head td {
+      padding-top: 7px;
+      font-weight: 600;
+      color: #111111;
+      border-bottom: 1px solid #ededed;
+    }
+    .totals-table tr.installment-sub td {
+      padding: 3.5px 4px 3.5px 12px;
+      font-size: 10.6px;
+      color: #525252;
+      border-bottom: 1px dashed #ededed;
+    }
+    .totals-table tr.installment-net td {
+      padding: 5px 4px 6px 12px;
+      font-weight: 700;
+      font-size: 11.4px;
+      color: ${meta.accent};
+      border-bottom: 1px solid #d4d4d4;
+    }
+    .totals-table tr.net-row td {
+      color: ${meta.accent};
+      font-weight: 700;
+      font-size: 12.2px;
+      border-bottom: none;
+      padding-top: 7px;
+    }
+    .info-box-section {
+      border-top: 1px solid #e5e5e5;
+      padding-top: 10px;
+      margin-bottom: 12px;
+      flex-shrink: 0;
+    }
+    .section-heading {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #737373;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 5px;
+    }
+    .bank-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 16px;
+      font-size: 10.6px;
+      color: #262626;
+      line-height: 1.52;
+    }
+    .signatures-row {
+      margin-top: auto;
+      padding-top: 12px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      flex-shrink: 0;
+    }
+    .sig-box {
+      border: 1px solid #d4d4d4;
+      border-radius: 4px;
+      padding: 10px 16px 9px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      min-height: 104px;
+    }
+    .sig-title {
+      font-size: 10.4px;
+      font-weight: 600;
+      color: #525252;
+      margin-bottom: auto;
+    }
+    .sig-img {
+      max-height: 44px;
+      max-width: 155px;
+      object-fit: contain;
+      margin: 4px 0 2px;
+    }
+    .sig-placeholder {
+      height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9.5px;
+      color: #a3a3a3;
+      font-style: italic;
+    }
+    .sig-line {
+      width: 82%;
+      border-top: 1px solid #a3a3a3;
+      margin: 4px auto 6px;
+    }
+    .sig-name {
+      font-size: 10.8px;
+      font-weight: 600;
+      color: #111111;
+      display: inline-flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 2px;
+    }
+    .sig-blank-line {
+      display: inline-block;
+      width: 130px;
+      border-bottom: 1px solid #a3a3a3;
+      height: 1px;
+      margin: 0 3px;
+    }
+    .sig-date-line {
+      display: inline-block;
+      width: 24px;
+      border-bottom: 1px solid #a3a3a3;
+      height: 1px;
+      margin: 0 3px;
+    }
+    .sig-role {
+      font-size: 9.8px;
+      color: #737373;
+      margin-top: 3px;
+    }
+    .doc-footer-note {
+      margin-top: 10px;
+      padding-top: 6px;
+      border-top: 1px solid #ededed;
+      text-align: center;
+      font-size: 9.5px;
+      color: #737373;
+      flex-shrink: 0;
+    }
+    @media print {
+      html, body {
+        width: 210mm !important;
+        height: 296mm !important;
+        max-height: 296mm !important;
+        overflow: hidden !important;
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .toolbar { display: none !important; }
+      .a4-viewport {
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 210mm !important;
+        height: 296mm !important;
+        display: block !important;
+        overflow: hidden !important;
+      }
+      .a4-sheet {
+        margin: 0 !important;
+        border: none !important;
+        box-shadow: none !important;
+        width: 210mm !important;
+        height: 296mm !important;
+        max-height: 296mm !important;
+        padding: 13mm 15mm 12mm !important;
+        transform: none !important;
+        overflow: hidden !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="toolbar-title">${escapeHtml(meta.thTitle)} — เลขที่ ${escapeHtml(doc.doc_number)}</div>
+    <div class="toolbar-actions">
+      <button id="btn-download-pdf" class="toolbar-btn toolbar-btn-primary" onclick="downloadCleanA4PDF()">📥 ดาวน์โหลด PDF (A4 1 หน้า)</button>
+      <button class="toolbar-btn toolbar-btn-secondary" onclick="window.print()">🖨️ พิมพ์</button>
+      <button class="toolbar-btn toolbar-btn-secondary" onclick="window.close()">ปิด</button>
+    </div>
+  </div>
+
+  <div class="a4-viewport">
+  <div class="a4-sheet">
+    <div class="doc-header">
+      <div class="company-block">
+        ${companyLogoHTML}
+        <div class="company-name-th">${escapeHtml(companyNameTH)}</div>
+        <div class="company-name-en">${escapeHtml(companyNameEN)} (${escapeHtml(companyBranch)})</div>
+        <div class="company-meta">
+          ${companyAddress ? `${escapeHtml(companyAddress)}<br/>` : ''}
+          ${companyTaxID ? `เลขประจำตัวผู้เสียภาษีอากร: <strong>${escapeHtml(companyTaxID)}</strong>` : ''}${companyTaxID && companyContactLine ? '<br/>' : ''}
+          ${companyContactLine}
+        </div>
+      </div>
+
+      <div class="doc-title-block">
+        <div class="doc-badge">${escapeHtml(meta.badge)}</div>
+        <div class="doc-title-th">${escapeHtml(meta.thTitle)}</div>
+        <div class="doc-title-en">${escapeHtml(meta.enTitle)}</div>
+        <table class="doc-meta-table">
+          <tr>
+            <td>เลขที่เอกสาร:</td>
+            <td>${escapeHtml(doc.doc_number)}</td>
+          </tr>
+          <tr>
+            <td>วันที่ออกเอกสาร:</td>
+            <td>${escapeHtml(formatDocThaiDate(doc.issue_date))}</td>
+          </tr>
+          ${doc.due_date ? `<tr><td>${dueDateLabel}:</td><td>${escapeHtml(formatDocThaiDate(doc.due_date))}</td></tr>` : ''}
+          <tr>
+            <td>รหัสอ้างอิง:</td>
+            <td>${escapeHtml(booking?.booking_code || '-')}</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="customer-card">
+      <div class="customer-card-title">ข้อมูลลูกค้า (Customer Information)</div>
+      <div class="customer-grid">
+        <div>
+          <div style="font-weight:700; font-size:13.5px; color:#111111;">
+            ${escapeHtml(cust.company_name || custPerson || '')} ${cust.branch_name ? `(${escapeHtml(cust.branch_name)})` : ''}
+          </div>
+          ${custAddress ? `<div style="color:#525252; margin-top:2px;">${escapeHtml(custAddress)}</div>` : ''}
+        </div>
+        <div style="color:#525252;">
+          ${custTaxID ? `<div><strong>เลขประจำตัวผู้เสียภาษี:</strong> ${escapeHtml(custTaxID)}</div>` : ''}
+          ${custPerson ? `<div><strong>ผู้ติดต่อ:</strong> ${escapeHtml(custPerson)}</div>` : ''}
+          ${custPhone ? `<div><strong>โทรศัพท์:</strong> ${escapeHtml(custPhone)}</div>` : ''}
+          ${custEmail ? `<div><strong>อีเมล:</strong> ${escapeHtml(custEmail)}</div>` : ''}
+          ${custLegacyContact ? `<div><strong>ติดต่อ:</strong> ${escapeHtml(custLegacyContact)}</div>` : ''}
+        </div>
+      </div>
+    </div>
+
+    <table class="items-table">
+      <thead>
+        <tr>
+          <th class="center" style="width:44px;">ลำดับ</th>
+          <th>รายการสินค้า / บริการ (Description)</th>
+          <th class="center" style="width:92px;">จำนวน</th>
+          <th class="num" style="width:105px;">ราคา/หน่วย</th>
+          <th class="num" style="width:115px;">จำนวนเงิน (บาท)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="center">1</td>
+          <td>${itemDescHTML}</td>
+          <td class="center">${escapeHtml(rowQty)}</td>
+          <td class="num">${rowUnitPrice}</td>
+          <td class="num"><strong>${rowLineAmount}</strong></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="totals-wrapper">
+      <div>
+        <div class="baht-text-box">
+          <div class="baht-text-label">จำนวนเงินรวมตัวอักษร (Baht in Words)</div>
+          <div class="baht-text-val">(${escapeHtml(thaiBahtText(doc.amount_total))})</div>
+          ${hasPriorPaymentOnQuotation
+                ? `<div style="margin-top:8px; padding-top:8px; border-top:1px dashed #d1d5db; font-size:11.2px; color:#525252; line-height:1.55;">
+                   <div><strong>ชำระแล้ว (Paid Amount):</strong> ${formatTHB(priorSettledAmount)} บาท</div>
+                   <div><strong>ยอดคงเหลือที่ต้องชำระ:</strong> ${formatTHB(showWHT ? remainingNetAfterPaid : remainingAfterPaid)} บาท${showWHT && remainingWHTAfterPaid > 0 ? ` · หัก ณ ที่จ่าย ${formatTHB(remainingWHTAfterPaid)} บาท` : ''}</div>
+                 </div>`
+                : isQuotationDepositMode
+                    ? `<div style="margin-top:8px; padding-top:8px; border-top:1px dashed #d1d5db; font-size:11.2px; color:#525252; line-height:1.55;">
+                   <div><strong>${depositLabelShort}:</strong> ${formatTHB(showWHT ? depositNetPayable : depositAmount)} บาท${showWHT ? ` · หัก ณ ที่จ่าย ${formatTHB(depositWHT)} บาท` : ''}</div>
+                   <div><strong>ยอดคงเหลือ:</strong> ${formatTHB(showWHT ? remainingNetPayable : remainingAfterDeposit)} บาท${showWHT ? ` · หัก ณ ที่จ่าย ${formatTHB(remainingWHT)} บาท` : ''}</div>
+                 </div>`
+                    : ''
+            }
+        </div>
+        <div class="vat-note">
+          ${applyVAT
+                ? `• ราคานี้รวมภาษีมูลค่าเพิ่ม (VAT) อัตรา ${booking?.vat_rate || 7}% แล้ว`
+                : '• กิจการไม่ได้จดทะเบียนภาษีมูลค่าเพิ่ม (ไม่เรียกเก็บ VAT 7%)'
+            }
+          ${showWHT
+                ? Number(booking?.wht_rate || 2) === 2
+                    ? '<br/>• ผู้ชำระหักภาษี ณ ที่จ่าย ค่าโฆษณา 2% ตามคำสั่งกรมสรรพากร ที่ ท.ป. 4/2528 ข้อ 10 (มาตรา 3 เตรส แห่งประมวลรัษฎากร)'
+                    : `<br/>• ผู้ชำระหักภาษี ณ ที่จ่าย ${booking?.wht_rate}% ตามคำสั่งกรมสรรพากร ที่ ท.ป. 4/2528 (มาตรา 3 เตรส แห่งประมวลรัษฎากร)`
+                : ''
+            }
+        </div>
+      </div>
+
+      <table class="totals-table">
+        <tr>
+          <td>รวมเป็นเงิน (Subtotal)</td>
+          <td>${formatTHB(showDiscount ? (booking?.total_units || 1) * (booking?.unit_price || 0) : doc.amount_subtotal)}</td>
+        </tr>
+        ${showDiscount
+                ? `<tr><td>ส่วนลด (Discount)</td><td style="color:#dc2626;">-${formatTHB(booking.discount_amount)}</td></tr>
+               <tr><td>มูลค่าหลังหักส่วนลด</td><td>${formatTHB(doc.amount_subtotal)}</td></tr>`
+                : ''
+            }
+        ${applyVAT
+                ? `<tr><td>ภาษีมูลค่าเพิ่ม (${booking?.vat_rate || 7}%)</td><td>${formatTHB(doc.amount_vat)}</td></tr>`
+                : ''
+            }
+        <tr class="grand-row">
+          <td>จำนวนเงินรวมทั้งสิ้น</td>
+          <td>${formatTHB(doc.amount_total)} บาท</td>
+        </tr>
+        ${hasPriorPaymentOnQuotation
+                ? `<tr class="installment-head">
+                 <td>หัก ยอดชำระแล้ว (Amount Paid)</td>
+                 <td>-${formatTHB(priorSettledAmount)} บาท</td>
+               </tr>
+               <tr class="installment-head">
+                 <td>ยอดคงเหลือ (Remaining Balance)</td>
+                 <td>${formatTHB(remainingAfterPaid)} บาท</td>
+               </tr>
+               ${showWHT && remainingAfterPaid > 0 && remainingWHTAfterPaid > 0
+                    ? `<tr class="installment-sub">
+                        <td>หักภาษี ณ ที่จ่าย ${booking?.wht_rate || 2}%</td>
+                        <td>-${formatTHB(remainingWHTAfterPaid)} บาท</td>
+                      </tr>
+                      <tr class="installment-net">
+                        <td>ยอดโอนส่วนที่เหลือสุทธิ (Net Remaining)</td>
+                        <td>${formatTHB(remainingNetAfterPaid)} บาท</td>
+                      </tr>`
+                    : ''
+                }`
+                : isQuotationDepositMode
+                    ? `<tr class="installment-head">
+                 <td>${depositLabelShort} (Deposit)</td>
+                 <td>${formatTHB(depositAmount)} บาท</td>
+               </tr>
+               ${showWHT
+                        ? `<tr class="installment-sub">
+                        <td>หักภาษี ณ ที่จ่าย ${booking?.wht_rate || 2}%</td>
+                        <td>-${formatTHB(depositWHT)} บาท</td>
+                      </tr>
+                      <tr class="installment-net">
+                        <td>ยอดโอนมัดจำสุทธิ (Net Deposit)</td>
+                        <td>${formatTHB(depositNetPayable)} บาท</td>
+                      </tr>`
+                        : ''
+                    }
+               <tr class="installment-head">
+                 <td>ยอดคงเหลือ (Remaining Balance)</td>
+                 <td>${formatTHB(remainingAfterDeposit)} บาท</td>
+               </tr>
+               ${showWHT
+                        ? `<tr class="installment-sub">
+                        <td>หักภาษี ณ ที่จ่าย ${booking?.wht_rate || 2}%</td>
+                        <td>-${formatTHB(remainingWHT)} บาท</td>
+                      </tr>
+                      <tr class="installment-net">
+                        <td>ยอดโอนส่วนที่เหลือสุทธิ (Net Remaining)</td>
+                        <td>${formatTHB(remainingNetPayable)} บาท</td>
+                      </tr>`
+                        : ''
+                    }`
+                    : showWHT
+                        ? `<tr>
+                   <td style="color:#525252;">หักภาษี ณ ที่จ่าย ${booking?.wht_rate || 2}%</td>
+                   <td style="color:#525252;">-${formatTHB(doc.amount_wht)} บาท</td>
+                 </tr>
+                 <tr class="net-row">
+                   <td>${meta.isReceipt ? 'ยอดรับเงินสุทธิ (Net Received)' : 'ยอดชำระสุทธิ (Net Payable)'}</td>
+                   <td>${formatTHB(doc.amount_net)} บาท</td>
+                 </tr>`
+                        : ''
+            }
+      </table>
+    </div>
+
+    ${paymentBlockHTML}
+
+    <div class="signatures-row">
+      <div class="sig-box">
+        <div class="sig-title">${meta.isReceipt ? 'ผู้จ่ายเงิน / ลูกค้า (Payer)' : 'ผู้อนุมัติสั่งซื้อ / ลูกค้า (Customer Approval)'}</div>
+        <div class="sig-placeholder"></div>
+        <div class="sig-line"></div>
+        <div class="sig-name">(${custPerson ? escapeHtml(custPerson) : '<span class="sig-blank-line"></span>'})</div>
+        <div class="sig-role">วันที่ <span class="sig-date-line"></span> / <span class="sig-date-line"></span> / <span class="sig-date-line"></span></div>
+      </div>
+
+      <div class="sig-box">
+        <div class="sig-title">ในนาม ${escapeHtml(companyNameTH)}</div>
+        ${signatureImgHTML}
+        <div class="sig-line"></div>
+        <div class="sig-name">(${escapeHtml(settings?.authorized_signer_name || 'ผู้มีอำนาจลงนาม')})</div>
+        <div class="sig-role">${escapeHtml(settings?.authorized_signer_title || 'ผู้มีอำนาจลงนาม')} | วันที่ ${escapeHtml(formatDocThaiDate(doc.issue_date, true))}</div>
+      </div>
+    </div>
+    ${footerNoteHTML}
+  </div>
+  </div>
+  <script>
+    (function fitA4Preview() {
+      var sheet = document.querySelector(".a4-sheet");
+      var vp = document.querySelector(".a4-viewport");
+      if (!sheet || !vp) return;
+      function resize() {
+        sheet.style.transform = "none";
+        vp.style.height = "auto";
+        var availW = window.innerWidth - 24;
+        var sheetW = sheet.offsetWidth;
+        var sheetH = sheet.offsetHeight;
+        if (sheetW > 0 && availW < sheetW) {
+          var scale = Math.max(0.3, availW / sheetW);
+          sheet.style.transform = "scale(" + scale + ")";
+          vp.style.height = Math.ceil(sheetH * scale + 24) + "px";
+        }
+      }
+      window.addEventListener("resize", resize);
+      window.addEventListener("beforeprint", function () {
+        sheet.style.transform = "none";
+        vp.style.height = "auto";
+      });
+      window.addEventListener("afterprint", resize);
+      resize();
+      window.__resizeA4Preview = resize;
+    })();
+
+    async function downloadCleanA4PDF() {
+      var btn = document.getElementById("btn-download-pdf");
+      var sheet = document.querySelector(".a4-sheet");
+      var vp = document.querySelector(".a4-viewport");
+      if (!sheet) return;
+      if (!window.html2canvas || !window.jspdf || !window.jspdf.jsPDF) {
+        alert("กำลังโหลดตัวสร้าง PDF กรุณาลองอีกครั้งในสักครู่");
+        return;
+      }
+      var origText = btn ? btn.textContent : "";
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "กำลังสร้างไฟล์ PDF...";
+      }
+      try {
+        if (document.fonts && document.fonts.ready) {
+          await document.fonts.ready;
+        }
+        var prevTransform = sheet.style.transform;
+        var prevVpHeight = vp ? vp.style.height : "";
+        var prevShadow = sheet.style.boxShadow;
+        var prevBorder = sheet.style.border;
+        sheet.style.transform = "none";
+        sheet.style.boxShadow = "none";
+        sheet.style.border = "none";
+        if (vp) vp.style.height = "auto";
+
+        var canvas = await window.html2canvas(sheet, {
+          scale: 2.5,
+          useCORS: true,
+          allowTaint: false,
+          backgroundColor: "#ffffff",
+          width: sheet.offsetWidth,
+          height: sheet.offsetHeight,
+          windowWidth: sheet.offsetWidth,
+          scrollX: 0,
+          scrollY: 0,
+        });
+
+        sheet.style.transform = prevTransform;
+        sheet.style.boxShadow = prevShadow;
+        sheet.style.border = prevBorder;
+        if (vp) vp.style.height = prevVpHeight;
+        if (window.__resizeA4Preview) window.__resizeA4Preview();
+
+        var imgData = canvas.toDataURL("image/jpeg", 0.96);
+        var pdf = new window.jspdf.jsPDF({
+          orientation: "portrait",
+          unit: "mm",
+          format: "a4",
+          compress: true,
+        });
+        pdf.addImage(imgData, "JPEG", 0, 0, 210, 297, undefined, "FAST");
+        pdf.save(${JSON.stringify(safeFilename)});
+      } catch (err) {
+        console.error("PDF generation failed:", err);
+        alert("ไม่สามารถสร้างไฟล์ PDF อัตโนมัติได้: " + (err && err.message ? err.message : err));
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = origText;
+        }
+      }
+    }
+  <\/script>
+</body>
+</html>`;
+    }
+
+    async function openThaiDocumentPDF({ doc, booking, settings }) {
+        const win = window.open('', '_blank', 'width=920,height=1050');
+        if (win) {
+            win.document.open();
+            win.document.write(
+                `<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>กำลังเตรียมเอกสาร...</title></head><body style="font-family:sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;background:#f3f1ed;color:#333;"><div>กำลังเตรียมเอกสาร A4 PDF...</div></body></html>`
+            );
+            win.document.close();
+        }
+
+        const [logoData, sigData] = await Promise.all([
+            inlineImageToDataURL(settings?.company_logo_url),
+            inlineImageToDataURL(settings?.authorized_signature_url)
+        ]);
+        const preparedSettings = {
+            ...(settings || {}),
+            company_logo_url: logoData,
+            authorized_signature_url: sigData
+        };
+
+        const html = buildThaiDocumentHTML({ doc, booking, settings: preparedSettings });
+        if (!win) {
+            const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            window.open(url, '_blank');
+            return;
+        }
+        win.document.open();
+        win.document.write(html);
+        win.document.close();
+    }
+
+    // ---- Printable Official Thai Quotation PDF (A4, same layout & font as Backoffice) ----
+    function openQuotationPrint(booking) {
+        if (!booking) return;
+        const s = state.settings || {};
+        const docs = Array.isArray(booking.documents) ? booking.documents : [];
+        const existingDoc = docs.find(d => d.doc_type === 'quotation_billing' || d.doc_type === 'quotation' || d.doc_type === 'billing_full')
+            || docs.find(d => !String(d.doc_type || '').startsWith('receipt_'));
+        const whtAmount = (!booking.wht_exempt && Number(booking.wht_amount) > 0) ? Number(booking.wht_amount) : 0;
+        const totalAmount = Number(booking.total_amount) || 0;
+        const doc = existingDoc || {
+            doc_type: 'quotation_billing',
+            doc_number: booking.booking_code,
+            issue_date: toISO(new Date()),
+            due_date: toISO(addDays(new Date(), Number(s.quotation_validity_days) || 7)),
+            amount_subtotal: Number(booking.subtotal) || 0,
+            amount_vat: Number(booking.vat_amount) || 0,
+            amount_total: totalAmount,
+            amount_wht: whtAmount,
+            amount_net: Number(booking.net_payable ?? Math.max(0, totalAmount - whtAmount)) || 0,
+            notes: ''
+        };
+        openThaiDocumentPDF({ doc, booking, settings: s });
+    }
+
+    // ---- Printable Official Thai Receipt PDF (A4, Available ONLY after Campaign Status is Confirmed) ----
     function openReceiptPrint(booking) {
         if (!booking) return;
         if (getCustomerCampaignStatus(booking).key !== 'confirmed') return;
-        const s = state.settings;
+        const s = state.settings || {};
         const docs = Array.isArray(booking.documents) ? booking.documents : [];
-        const receiptDoc = docs.find(d => d.doc_type === 'receipt_full' || d.doc_type === 'receipt_remaining' || d.doc_type === 'receipt_deposit');
-        const docNumber = (receiptDoc && receiptDoc.doc_number) || `RC-${booking.booking_code}`;
-        const issueDate = (receiptDoc && receiptDoc.issue_date) || toISO(new Date());
-        const cust = booking.customer || {};
-        const accent = s.doc_accent_color || '#222222';
-        const isVAT = Boolean(booking.apply_vat);
-        const titleTH = isVAT ? 'ใบเสร็จรับเงิน / ใบกำกับภาษี' : 'ใบเสร็จรับเงิน';
-        const titleEN = isVAT ? 'RECEIPT / TAX INVOICE' : 'OFFICIAL RECEIPT';
-
-        const subtotal = Number(receiptDoc?.amount_subtotal ?? booking.subtotal) || 0;
-        const vatAmount = Number(receiptDoc?.amount_vat ?? booking.vat_amount) || 0;
-        const totalAmount = Number(receiptDoc?.amount_total ?? booking.total_amount) || 0;
+        const existingReceipt = docs.find(d => d.doc_type === 'receipt_full' || d.doc_type === 'receipt_remaining' || d.doc_type === 'receipt_deposit');
+        const totalAmount = Number(booking.total_amount) || 0;
         const whtAmount = (!booking.wht_exempt && Number(booking.wht_rate) > 0)
-            ? (Number(receiptDoc?.amount_wht ?? booking.wht_credited_amount ?? booking.wht_amount) || 0)
+            ? (Number(booking.wht_credited_amount ?? booking.wht_amount) || 0)
             : 0;
-        const netPaid = Number(receiptDoc?.amount_net ?? (booking.paid_amount > 0 ? booking.paid_amount : Math.max(0, totalAmount - whtAmount))) || 0;
-        const payments = Array.isArray(booking.payments) ? booking.payments : [];
-        const latestPayment = payments[0] || null;
-
-        const html = `<!DOCTYPE html>
-<html lang="th"><head><meta charset="UTF-8"><title>${escapeHtml(titleTH)} ${escapeHtml(docNumber)}</title>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-*{box-sizing:border-box}body{font-family:'IBM Plex Sans Thai',sans-serif;color:#1f2937;margin:0;padding:28px;background:#f3f4f6}
-.sheet{max-width:820px;margin:0 auto;background:#fff;padding:36px 40px;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.08)}
-.top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;border-bottom:2px solid ${accent};padding-bottom:18px;margin-bottom:20px}
-.brand-logo{max-height:54px;margin-bottom:8px}.doc-title{font-size:22px;font-weight:700;color:${accent};text-align:right}
-.doc-sub{font-size:13px;color:#6b7280;text-align:right}.doc-orig{display:inline-block;margin-top:6px;padding:3px 10px;border-radius:999px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-size:11.5px;font-weight:700}
-.meta-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:20px;margin-bottom:20px;font-size:13px;line-height:1.6}
-.box{background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:14px 16px}.box-title{font-weight:700;color:${accent};margin-bottom:6px}
-table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13px}th{background:${accent};color:#fff;text-align:left;padding:10px 12px}
-td{padding:11px 12px;border-bottom:1px solid #e5e7eb;vertical-align:top}.num{text-align:right;white-space:nowrap}
-.summary-wrap{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-top:10px;flex-wrap:wrap}
-.baht-words{flex:1;min-width:240px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:12px 14px;font-size:13px}
-.summary{width:320px;margin-left:auto;font-size:13px}.summary-row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f3f4f6}
-.summary-total{font-size:16px;font-weight:700;color:${accent};border-top:2px solid ${accent};border-bottom:2px solid ${accent};padding:9px 0;margin-top:6px}
-.paid-box{margin-top:18px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:13px 16px;font-size:13px;color:#065f46}
-.sig-row{margin-top:34px;display:flex;justify-content:flex-end}
-.sig-box{text-align:center;min-width:230px;font-size:12.5px}.sig-img{max-height:60px;margin-bottom:4px}
-.print-actions{max-width:820px;margin:0 auto 14px;display:flex;justify-content:flex-end}
-.btn-print{background:#065f46;color:#fff;border:none;padding:10px 20px;border-radius:999px;font-family:inherit;font-weight:600;cursor:pointer}
-@media print{body{background:#fff;padding:0}.sheet{box-shadow:none;padding:12px}.print-actions{display:none}}
-</style></head><body>
-<div class="print-actions"><button class="btn-print" onclick="window.print()">🖨️ พิมพ์ / บันทึกใบเสร็จเป็น PDF</button></div>
-<div class="sheet">
-  <div class="top">
-    <div>
-      ${s.company_logo_url ? `<img src="${escapeHtml(s.company_logo_url)}" class="brand-logo" alt="Logo">` : ''}
-      <div style="font-weight:700;font-size:16px;">${escapeHtml(s.company_name_th || 'บริษัท แบร์ มินิมัม มีเดีย จำกัด')}</div>
-      <div style="font-size:12px;color:#4b5563;">${escapeHtml(s.company_name_en || 'Bare Minimum Media Co., Ltd.')}</div>
-      ${s.address ? `<div style="font-size:12px;color:#4b5563;margin-top:3px;">${escapeHtml(s.address)}</div>` : ''}
-      <div style="font-size:12px;color:#4b5563;">${s.tax_id ? `เลขผู้เสียภาษี: ${escapeHtml(s.tax_id)} (${escapeHtml(s.branch_name || 'สำนักงานใหญ่')}) · ` : ''}${escapeHtml(s.email || 'hello@bareminimum.co.th')}${s.phone ? ` · ${escapeHtml(s.phone)}` : ''}</div>
-    </div>
-    <div style="text-align:right;">
-      <div class="doc-title">${escapeHtml(titleTH)}</div>
-      <div class="doc-sub">${escapeHtml(titleEN)}</div>
-      <div class="doc-orig">ต้นฉบับ · ORIGINAL (ชำระเงินครบถ้วน)</div>
-      <div style="margin-top:8px;font-size:12.5px;line-height:1.6;">
-        <div><strong>เลขที่ใบเสร็จ:</strong> ${escapeHtml(docNumber)}</div>
-        <div><strong>รหัสแคมเปญ:</strong> ${escapeHtml(booking.booking_code)}</div>
-        <div><strong>วันที่ออกเอกสาร:</strong> ${escapeHtml(formatThaiDate(issueDate, false))}</div>
-      </div>
-    </div>
-  </div>
-  <div class="meta-grid">
-    <div class="box">
-      <div class="box-title">ได้รับเงินจาก (ลูกค้า)</div>
-      <div><strong>${escapeHtml(cust.company_name || '-')}</strong></div>
-      ${cust.tax_id ? `<div>เลขผู้เสียภาษี: ${escapeHtml(cust.tax_id)} (${escapeHtml(cust.branch_name || 'สำนักงานใหญ่')})</div>` : ''}
-      ${cust.address ? `<div>ที่อยู่: ${escapeHtml(cust.address)}</div>` : ''}
-      <div>ผู้ติดต่อ: ${escapeHtml(cust.contact_person || '-')} · ${escapeHtml(cust.contact_phone || '')} · ${escapeHtml(cust.contact_email || '')}</div>
-    </div>
-    <div class="box">
-      <div class="box-title">รายละเอียดแคมเปญ</div>
-      ${booking.campaign_name ? `<div><strong>แคมเปญ:</strong> ${escapeHtml(booking.campaign_name)}</div>` : ''}
-      <div><strong>ช่วงออกอากาศ:</strong> ${escapeHtml(formatThaiDate(booking.start_date, true))} – ${escapeHtml(formatThaiDate(booking.end_date, true))} (${booking.weeks_count} สัปดาห์)</div>
-      <div><strong>จุดติดตั้ง:</strong> ${escapeHtml((booking.dispenser_names || []).join(', '))}</div>
-      <div><strong>สล็อต:</strong> ${booking.slots_per_week} สล็อต/ตู้/สัปดาห์ (รวม ${booking.total_units} หน่วย)</div>
-    </div>
-  </div>
-  <table>
-    <thead><tr><th style="width:45px;">#</th><th>รายการ</th><th class="num">จำนวน</th><th class="num">ราคา/หน่วย</th><th class="num">รวม (บาท)</th></tr></thead>
-    <tbody><tr>
-      <td>1</td>
-      <td><strong>${escapeHtml(booking.sku_name || s.default_sku_name)}</strong><div style="font-size:12px;color:#6b7280;margin-top:4px;">${escapeHtml((booking.dispenser_names || []).join(', '))} · ${escapeHtml(formatThaiDate(booking.start_date, true))} – ${escapeHtml(formatThaiDate(booking.end_date, true))}</div></td>
-      <td class="num">${booking.total_units}</td><td class="num">${formatTHB(booking.unit_price)}</td><td class="num">${formatTHB(subtotal)}</td>
-    </tr></tbody>
-  </table>
-  <div class="summary-wrap">
-    <div class="baht-words">
-      <div style="font-size:11.5px;color:#6b7280;margin-bottom:4px;">จำนวนเงินรวมทั้งสิ้น (ตัวอักษร)</div>
-      <strong>(${escapeHtml(thaiBahtText(totalAmount))})</strong>
-      ${whtAmount > 0 ? `<div style="font-size:12px;color:#4b5563;margin-top:6px;">รับโอนสุทธิ: <strong>(${escapeHtml(thaiBahtText(netPaid))})</strong></div>` : ''}
-    </div>
-    <div class="summary">
-      <div class="summary-row"><span>รวมเป็นเงิน</span><span>฿${formatTHB(subtotal)}</span></div>
-      ${isVAT ? `<div class="summary-row"><span>VAT ${booking.vat_rate}%</span><span>฿${formatTHB(vatAmount)}</span></div>` : ''}
-      <div class="summary-row summary-total"><span>ยอดรวมทั้งสิ้น</span><span>฿${formatTHB(totalAmount)}</span></div>
-      ${whtAmount > 0 ? `<div class="summary-row"><span>หัก ณ ที่จ่าย (${booking.wht_rate || 2}%)</span><span>-฿${formatTHB(whtAmount)}</span></div>` : ''}
-      <div class="summary-row" style="font-weight:700;color:#065f46;"><span>ยอดรับชำระสุทธิ</span><span>฿${formatTHB(netPaid)}</span></div>
-    </div>
-  </div>
-  <div class="paid-box">
-    <strong>✓ ยืนยันการรับชำระเงินเรียบร้อยแล้ว (Confirmed)</strong>
-    <div>ช่องทางการชำระเงิน: โอนเงินเข้าบัญชีธนาคาร ${s.bank_name ? escapeHtml(s.bank_name) : ''}${latestPayment && latestPayment.payment_date ? ` · วันที่โอน: ${escapeHtml(new Date(latestPayment.payment_date).toLocaleString('th-TH'))}` : ''}</div>
-  </div>
-  <div class="sig-row"><div class="sig-box">${s.authorized_signature_url ? `<img src="${escapeHtml(s.authorized_signature_url)}" class="sig-img" alt="Signature"><br>` : '<div style="height:48px;"></div>'}<div style="border-top:1px solid #9ca3af;padding-top:6px;"><strong>${escapeHtml(s.authorized_signer_name || s.company_name_th || 'ผู้รับเงิน / ผู้มีอำนาจลงนาม')}</strong><br><span>${escapeHtml(s.authorized_signer_title || 'ผู้รับเงิน / ผู้มีอำนาจลงนาม')}</span></div></div></div>
-</div></body></html>`;
-
-        const win = window.open('', '_blank', 'width=900,height=820');
-        if (win) {
-            win.document.open();
-            win.document.write(html);
-            win.document.close();
-        }
+        const netPaid = Number(booking.paid_amount > 0 ? booking.paid_amount : Math.max(0, totalAmount - whtAmount)) || 0;
+        const doc = existingReceipt || {
+            doc_type: 'receipt_full',
+            doc_number: `RC-${booking.booking_code}`,
+            issue_date: toISO(new Date()),
+            due_date: '',
+            amount_subtotal: Number(booking.subtotal) || 0,
+            amount_vat: Number(booking.vat_amount) || 0,
+            amount_total: totalAmount,
+            amount_wht: whtAmount,
+            amount_net: netPaid,
+            notes: ''
+        };
+        openThaiDocumentPDF({ doc, booking, settings: s });
     }
 
     // ---- Render My Campaigns Drawer ----
@@ -2292,12 +3243,12 @@ td{padding:11px 12px;border-bottom:1px solid #e5e7eb;vertical-align:top}.num{tex
 
                         <div class="ss-upload-hero">
                             <div class="ss-upload-prompt">
-                                ${state.videoDraftName ? `🎬 ${escapeHtml(state.videoDraftName)}` : 'เลือกไฟล์วิดีโอโฆษณาของคุณ (.mp4 / .mov / .webm)'}
+                                ${state.videoDraftName ? `🎬 ${escapeHtml(state.videoDraftName)}` : 'เลือกไฟล์วิดีโอโฆษณาของคุณ (.mp4 เท่านั้น)'}
                             </div>
                             <label class="ss-upload-cta">
                                 <i class="fas fa-cloud-upload-alt"></i>
-                                ${state.uploadingVideo ? 'กำลังอัปโหลดวิดีโอ...' : (state.videoDraftURL ? 'เปลี่ยนไฟล์วิดีโอใหม่' : 'เลือกไฟล์วิดีโอเพื่ออัปโหลด')}
-                                <input type="file" id="ss-video-file" accept=".mp4,.mov,.webm,.m4v,video/mp4,video/quicktime,video/webm" hidden ${state.uploadingVideo ? 'disabled' : ''}>
+                                ${state.uploadingVideo ? 'กำลังอัปโหลดวิดีโอ...' : (state.videoDraftURL ? 'เปลี่ยนไฟล์วิดีโอใหม่ (.mp4)' : 'เลือกไฟล์วิดีโอ .mp4 เพื่ออัปโหลด')}
+                                <input type="file" id="ss-video-file" accept=".mp4,video/mp4" hidden ${state.uploadingVideo ? 'disabled' : ''}>
                             </label>
                         </div>
 
@@ -2833,6 +3784,12 @@ td{padding:11px 12px;border-bottom:1px solid #e5e7eb;vertical-align:top}.num{tex
             videoFile.addEventListener('change', async (e) => {
                 const file = e.target.files && e.target.files[0];
                 if (!file) return;
+                if (!file.name.toLowerCase().endsWith('.mp4')) {
+                    state.errorMsg = 'รองรับเฉพาะไฟล์วิดีโอ .mp4 เท่านั้น';
+                    e.target.value = '';
+                    render();
+                    return;
+                }
                 state.uploadingVideo = true;
                 state.errorMsg = '';
                 render();
