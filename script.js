@@ -8,6 +8,25 @@ const apiUrl = window.location.hostname === 'localhost' || window.location.hostn
 // 1. Vending Machine Data Set (loaded dynamically from database)
 let dispenserLocations = [];
 
+function formatLocationThaiDate(isoStr) {
+    if (!isoStr) return '';
+    const clean = String(isoStr).slice(0, 10);
+    const parts = clean.split('-').map(Number);
+    if (parts.length !== 3 || parts.some(isNaN)) return isoStr;
+    const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    const mName = months[parts[1] - 1] || '';
+    return `${parts[2]} ${mName} ${parts[0] + 543}`;
+}
+
+function formatLocationPublishPeriod(startISO, endISO) {
+    const start = formatLocationThaiDate(startISO);
+    const end = formatLocationThaiDate(endISO);
+    if (start && end) return `เปิดให้บริการ: ${start} – ${end}`;
+    if (end) return `เปิดให้บริการถึงวันที่ ${end}`;
+    if (start) return `เริ่มเปิดให้บริการตั้งแต่ ${start}`;
+    return '';
+}
+
 // Async function to fetch locations from backend API
 async function loadDispenserLocations() {
     try {
@@ -24,7 +43,9 @@ async function loadDispenserLocations() {
                 description: m.description || "ตู้จ่ายผ้าอนามัย BARE MINIMUM พร้อมให้บริการรับฟรีสำหรับสมาชิก",
                 lat: m.lat,
                 lon: m.lon,
-                googleMapsUrl: m.google_maps_url || (m.lat && m.lon ? `https://www.google.com/maps/search/?api=1&query=${m.lat},${m.lon}` : "")
+                googleMapsUrl: m.google_maps_url || (m.lat && m.lon ? `https://www.google.com/maps/search/?api=1&query=${m.lat},${m.lon}` : ""),
+                publishedStartDate: m.published_start_date || "",
+                publishedEndDate: m.published_end_date || ""
             }));
             console.log("Loaded locations from backoffice API:", dispenserLocations);
         }
@@ -79,9 +100,11 @@ function initMap() {
                         </div>
                     ` : '';
 
+                    const periodLabel = formatLocationPublishPeriod(location.publishedStartDate, location.publishedEndDate);
+                    const periodPopupHtml = periodLabel ? `<div style="margin-top: 4px; color: #b45309; font-size: 0.78rem; font-weight: 600;">📅 ${periodLabel}</div>` : '';
                     const marker = new longdo.Marker({ lon: location.lon, lat: location.lat }, {
                         title: location.name,
-                        detail: `<div style="font-family: inherit; font-size: 0.85rem; line-height: 1.4;">${location.address}<br><span style="color: #666; font-size: 0.8rem;">${location.description}</span>${gmapPopupHtml}</div>`,
+                        detail: `<div style="font-family: inherit; font-size: 0.85rem; line-height: 1.4;">${location.address}<br><span style="color: #666; font-size: 0.8rem;">${location.description}</span>${periodPopupHtml}${gmapPopupHtml}</div>`,
                         icon: {
                             html: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="36" height="48"><path fill="#ef4444" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/><circle cx="12" cy="9" r="2.5" fill="#FFFFFF"/></svg>',
                             offset: { x: 18, y: 48 }
@@ -146,6 +169,7 @@ function renderLocationsList() {
     } else {
         dispenserLocations.forEach(loc => {
             const gmapUrl = loc.googleMapsUrl || (loc.lat && loc.lon ? `https://www.google.com/maps/search/?api=1&query=${loc.lat},${loc.lon}` : "");
+            const periodLabel = formatLocationPublishPeriod(loc.publishedStartDate, loc.publishedEndDate);
             const itemHTML = `
                 <div class="location-item" data-id="${loc.id}" onclick="focusLocation('${loc.id}')">
                     <div class="item-header" style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
@@ -156,6 +180,11 @@ function renderLocationsList() {
                     <div style="font-size: 0.78rem; color: #a6a4a0; margin-top: 0.35rem;">
                         <i class="fas fa-info-circle"></i> ${loc.description}
                     </div>
+                    ${periodLabel ? `
+                    <div style="font-size: 0.78rem; color: #b45309; font-weight: 600; margin-top: 0.35rem;">
+                        <i class="far fa-calendar-alt"></i> ${periodLabel}
+                    </div>
+                    ` : ''}
                     ${gmapUrl ? `
                     <div class="item-actions" style="margin-top: 0.75rem;">
                         <a href="${gmapUrl}" target="_blank" rel="noopener noreferrer" class="btn-gmap-direct" onclick="event.stopPropagation()">
