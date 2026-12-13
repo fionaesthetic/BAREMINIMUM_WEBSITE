@@ -314,6 +314,8 @@
 
         // Step 2: Payment form
         editingPaymentId: 0,
+        confirmDeletePaymentId: 0,
+        deletingPayment: false,
         payType: 'full',
         payAmount: '',
         payWHTAmount: '0',
@@ -332,7 +334,9 @@
         videoDraftName: '',
         videoDraftNotes: '',
         uploadingVideo: false,
-        savingVideo: false
+        savingVideo: false,
+        confirmDeleteVideo: false,
+        deletingVideo: false
     };
 
     // ---- Helpers ----
@@ -485,6 +489,8 @@
         state.activeCode = item.booking.booking_code;
         state.editingCode = '';
         state.editingPaymentId = 0;
+        state.confirmDeletePaymentId = 0;
+        state.confirmDeleteVideo = false;
         state.confirmDeleteCode = '';
         state.showMyDrawer = false;
         state.errorMsg = '';
@@ -1117,6 +1123,96 @@
         }
     }
 
+    async function handleDeletePayment(paymentId) {
+        const item = getActiveItem();
+        if (!item) return;
+        if (getCustomerCampaignStatus(item.booking).key === 'confirmed') {
+            state.errorMsg = 'แคมเปญนี้ได้รับการยืนยันแล้ว ไม่สามารถลบหลักฐานการชำระเงินได้';
+            state.confirmDeletePaymentId = 0;
+            render();
+            return;
+        }
+        state.deletingPayment = true;
+        state.errorMsg = '';
+        state.successMsg = '';
+        render();
+
+        try {
+            const qs = new URLSearchParams({
+                booking_code: item.booking.booking_code,
+                access_token: item.access_token
+            });
+            if (paymentId) qs.set('payment_id', String(paymentId));
+            const res = await fetch(`${getApiBase()}/api/public/sales/payments?${qs.toString()}`, {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    booking_code: item.booking.booking_code,
+                    access_token: item.access_token,
+                    payment_id: Number(paymentId) || 0
+                })
+            });
+            const data = await safeReadJSON(res);
+            if (!res.ok) throw new Error(data.error || 'ลบหลักฐานการชำระเงินไม่สำเร็จ');
+
+            item.booking = data.booking;
+            state.editingPaymentId = 0;
+            state.confirmDeletePaymentId = 0;
+            prefillPaymentForBooking(data.booking);
+            state.successMsg = 'ลบหลักฐานการชำระเงินเรียบร้อยแล้ว คุณสามารถอัปโหลดหลักฐานใหม่ได้ทันที';
+            await loadAvailabilityAndMyBookings();
+        } catch (err) {
+            state.errorMsg = err.message || 'เกิดข้อผิดพลาดในการลบหลักฐานการชำระเงิน';
+        } finally {
+            state.deletingPayment = false;
+            render();
+        }
+    }
+
+    async function handleDeleteVideo() {
+        const item = getActiveItem();
+        if (!item) return;
+        if (getCustomerCampaignStatus(item.booking).key === 'confirmed') {
+            state.errorMsg = 'แคมเปญนี้ได้รับการยืนยันแล้ว ไม่สามารถลบวิดีโอโฆษณาได้';
+            state.confirmDeleteVideo = false;
+            render();
+            return;
+        }
+        state.deletingVideo = true;
+        state.errorMsg = '';
+        state.successMsg = '';
+        render();
+
+        try {
+            const qs = new URLSearchParams({
+                booking_code: item.booking.booking_code,
+                access_token: item.access_token
+            });
+            const res = await fetch(`${getApiBase()}/api/public/sales/bookings/video?${qs.toString()}`, {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    booking_code: item.booking.booking_code,
+                    access_token: item.access_token
+                })
+            });
+            const data = await safeReadJSON(res);
+            if (!res.ok) throw new Error(data.error || 'ลบวิดีโอโฆษณาไม่สำเร็จ');
+
+            item.booking = data.booking;
+            state.videoDraftURL = '';
+            state.videoDraftName = '';
+            state.confirmDeleteVideo = false;
+            state.successMsg = 'ลบวิดีโอโฆษณาเรียบร้อยแล้ว คุณสามารถอัปโหลดวิดีโอใหม่ได้ทันที';
+            await loadAvailabilityAndMyBookings();
+        } catch (err) {
+            state.errorMsg = err.message || 'เกิดข้อผิดพลาดในการลบวิดีโอโฆษณา';
+        } finally {
+            state.deletingVideo = false;
+            render();
+        }
+    }
+
     async function handleSaveVideo() {
         const item = getActiveItem();
         if (!item) return;
@@ -1744,6 +1840,7 @@ td{padding:11px 12px;border-bottom:1px solid #e5e7eb;vertical-align:top}.num{tex
                 <span class="ss-step-kicker">${isEditing ? 'Edit Campaign' : 'Step 1: Campaign Planning'}</span>
                 <h4>${isEditing ? 'แก้ไขรายละเอียดแคมเปญของคุณ' : 'เลือกตู้และช่วงสัปดาห์ที่ต้องการออกอากาศ (จันทร์ – อาทิตย์)'}</h4>
                 <p>${step1IntroDesc}</p>
+                <p style="margin-top:0.3rem;font-size:0.82rem;color:#9f4c40;font-weight:600;">* สล็อตโฆษณาจะได้รับการยืนยันเมื่อได้รับหลักฐานสลิปชำระเต็มจำนวนแล้วเท่านั้น</p>
             </div>
 
             ${isEditingPaid ? `
@@ -2048,9 +2145,29 @@ td{padding:11px 12px;border-bottom:1px solid #e5e7eb;vertical-align:top}.num{tex
                     : 'ส่งหลักฐานการชำระเงินแล้ว! ขั้นตอนต่อไป: อัปโหลดวิดีโอโฆษณา 15 วินาทีใน Step 3'}
                         </div>
                         ${getCustomerCampaignStatus(b).key !== 'confirmed' && payments.length > 0 ? `
-                            <button type="button" class="ss-btn-ghost" id="ss-edit-payment-btn" style="width:100%;margin-top:0.65rem;">
-                                <i class="fas fa-pen"></i> แก้ไขหลักฐานการชำระเงิน
-                            </button>
+                            <div style="display:flex;gap:0.5rem;margin-top:0.65rem;flex-wrap:wrap;">
+                                <button type="button" class="ss-btn-ghost" id="ss-edit-payment-btn" style="flex:1;">
+                                    <i class="fas fa-pen"></i> แก้ไขหลักฐานการชำระเงิน
+                                </button>
+                                <button type="button" class="ss-btn-danger-ghost" data-ss-ask-delete-payment="${escapeHtml(payments[0].id || 0)}">
+                                    <i class="fas fa-trash-alt"></i> ลบหลักฐานการชำระเงิน
+                                </button>
+                            </div>
+                        ` : ''}
+                        ${state.confirmDeletePaymentId ? `
+                            <div class="ss-delete-confirm-bar" style="margin-top:0.75rem;margin-bottom:0;">
+                                <div>
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                    <strong>ยืนยันลบหลักฐานการชำระเงิน?</strong>
+                                    <span>สถานะแคมเปญจะกลับเป็น Waiting for payment จนกว่าจะส่งหลักฐานใหม่</span>
+                                </div>
+                                <div class="ss-delete-confirm-actions">
+                                    <button type="button" class="ss-btn-ghost" id="ss-cancel-delete-payment-btn">ยกเลิก</button>
+                                    <button type="button" class="ss-btn-danger" id="ss-confirm-delete-payment-btn" ${state.deletingPayment ? 'disabled' : ''}>
+                                        ${state.deletingPayment ? 'กำลังลบ...' : '<i class="fas fa-trash-alt"></i> ยืนยันลบ'}
+                                    </button>
+                                </div>
+                            </div>
                         ` : ''}
                     `}
 
@@ -2190,9 +2307,29 @@ td{padding:11px 12px;border-bottom:1px solid #e5e7eb;vertical-align:top}.num{tex
                         </button>
 
                         ${videoReady ? `
-                            <button type="button" class="ss-btn-ghost" style="width:100%;margin-top:0.65rem;" data-ss-goto="4">
-                                ดูสถานะแคมเปญ (Your Campaign Status) →
-                            </button>
+                            <div style="display:flex;gap:0.5rem;margin-top:0.65rem;flex-wrap:wrap;">
+                                <button type="button" class="ss-btn-ghost" style="flex:1;" data-ss-goto="4">
+                                    ดูสถานะแคมเปญ (Your Campaign Status) →
+                                </button>
+                                <button type="button" class="ss-btn-danger-ghost" id="ss-ask-delete-video-btn">
+                                    <i class="fas fa-trash-alt"></i> ลบวิดีโอ
+                                </button>
+                            </div>
+                            ${state.confirmDeleteVideo ? `
+                                <div class="ss-delete-confirm-bar" style="margin-top:0.75rem;margin-bottom:0;">
+                                    <div>
+                                        <i class="fas fa-exclamation-triangle"></i>
+                                        <strong>ยืนยันลบวิดีโอโฆษณานี้?</strong>
+                                        <span>สถานะแคมเปญจะเปลี่ยนเป็น Waiting for Video Ads Upload จนกว่าจะอัปโหลดวิดีโอใหม่</span>
+                                    </div>
+                                    <div class="ss-delete-confirm-actions">
+                                        <button type="button" class="ss-btn-ghost" id="ss-cancel-delete-video-btn">ยกเลิก</button>
+                                        <button type="button" class="ss-btn-danger" id="ss-confirm-delete-video-btn" ${state.deletingVideo ? 'disabled' : ''}>
+                                            ${state.deletingVideo ? 'กำลังลบ...' : '<i class="fas fa-trash-alt"></i> ยืนยันลบวิดีโอ'}
+                                        </button>
+                                    </div>
+                                </div>
+                            ` : ''}
                         ` : ''}
                     `}
                 </div>
@@ -2670,6 +2807,21 @@ td{padding:11px 12px;border-bottom:1px solid #e5e7eb;vertical-align:top}.num{tex
                 render();
             });
         }
+        body.querySelectorAll('[data-ss-ask-delete-payment]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.confirmDeletePaymentId = Number(btn.getAttribute('data-ss-ask-delete-payment')) || -1;
+                render();
+            });
+        });
+        const cancelDelPay = body.querySelector('#ss-cancel-delete-payment-btn');
+        if (cancelDelPay) cancelDelPay.addEventListener('click', () => { state.confirmDeletePaymentId = 0; render(); });
+        const confirmDelPay = body.querySelector('#ss-confirm-delete-payment-btn');
+        if (confirmDelPay) {
+            confirmDelPay.addEventListener('click', () => {
+                const pid = state.confirmDeletePaymentId > 0 ? state.confirmDeletePaymentId : 0;
+                handleDeletePayment(pid);
+            });
+        }
 
         // Step 3 video controls
         const videoFile = body.querySelector('#ss-video-file');
@@ -2698,6 +2850,13 @@ td{padding:11px 12px;border-bottom:1px solid #e5e7eb;vertical-align:top}.num{tex
 
         const saveVideo = body.querySelector('#ss-save-video-btn');
         if (saveVideo) saveVideo.addEventListener('click', handleSaveVideo);
+
+        const askDelVideo = body.querySelector('#ss-ask-delete-video-btn');
+        if (askDelVideo) askDelVideo.addEventListener('click', () => { state.confirmDeleteVideo = true; render(); });
+        const cancelDelVideo = body.querySelector('#ss-cancel-delete-video-btn');
+        if (cancelDelVideo) cancelDelVideo.addEventListener('click', () => { state.confirmDeleteVideo = false; render(); });
+        const confirmDelVideo = body.querySelector('#ss-confirm-delete-video-btn');
+        if (confirmDelVideo) confirmDelVideo.addEventListener('click', handleDeleteVideo);
 
         // Step 5 book another
         const bookAnother = body.querySelector('#ss-book-another-btn');
