@@ -2689,7 +2689,84 @@
             `;
         }).join('');
 
-        // Clean 6-week Slot Availability Table (click any week directly to select!)
+        // Mobile-friendly compact week date label (e.g. "21–27 ธ.ค. 69" or "28 ธ.ค.–3 ม.ค. 70")
+        function formatCompactWeekRange(startISO, endISO) {
+            const ds = parseISO(startISO);
+            const de = parseISO(endISO);
+            if (Number.isNaN(ds.getTime()) || Number.isNaN(de.getTime())) {
+                return `${formatThaiDate(startISO, true)} – ${formatThaiDate(endISO, true)}`;
+            }
+            const ms = DOC_THAI_MONTHS_SHORT[ds.getMonth()] || '';
+            const me = DOC_THAI_MONTHS_SHORT[de.getMonth()] || '';
+            const ye = String((de.getFullYear() + 543) % 100).padStart(2, '0');
+            if (ds.getMonth() === de.getMonth() && ds.getFullYear() === de.getFullYear()) {
+                return `${ds.getDate()}–${de.getDate()} ${me} ${ye}`;
+            }
+            return `${ds.getDate()} ${ms}–${de.getDate()} ${me} ${ye}`;
+        }
+
+        // Mobile 2-column tap-to-pick Week Cards (replaces horizontal matrix table on small screens)
+        const mobileWeekCardsHtml = weeks.map(wk => {
+            const selectable = isWeekSelectable(wk.start);
+            const isStart = state.selectedStartMonday === wk.start;
+            const isEnd = Boolean(state.selectedStartMonday) && effectiveEnd === wk.start;
+            const inRange = Boolean(state.selectedStartMonday) && wk.start >= state.selectedStartMonday && wk.start <= effectiveEnd;
+            const isPast = wk.start < state.currentMonday;
+            const isTooSoon = !isPast && wk.start < (state.minStartMonday || defaultMinStartMondayISO);
+
+            const checkIds = state.selectedDispenserIds.length > 0
+                ? state.selectedDispenserIds
+                : state.dispensers.map(m => m.id);
+            const fullCount = checkIds.filter(id => isMachineWeekUnavailable(id, wk.start)).length;
+            const allFull = checkIds.length > 0 && fullCount === checkIds.length;
+            const partialFull = fullCount > 0 && fullCount < checkIds.length;
+
+            // Find any own booking in this week across selected/all dispensers
+            const ownCodeSet = new Set();
+            state.dispensers.forEach(m => {
+                myBookingsForMachineWeek(m.id, wk.start).forEach(b => ownCodeSet.add(b.booking_code));
+            });
+            const ownCodes = Array.from(ownCodeSet);
+
+            let statusText = 'ว่าง';
+            let statusCls = 'cap-ok';
+            if (isPast) {
+                statusText = 'ผ่านแล้ว';
+                statusCls = 'cap-muted';
+            } else if (isTooSoon) {
+                statusText = `ล่วงหน้า ${state.advanceBookingDays} วัน`;
+                statusCls = 'cap-muted';
+            } else if (allFull) {
+                statusText = 'เต็ม';
+                statusCls = 'cap-full';
+            } else if (partialFull) {
+                statusText = 'เต็มบางตู้';
+                statusCls = 'cap-full';
+            }
+
+            const rangeTag = inRange
+                ? (isStart && isEnd ? 'เลือกแล้ว' : isStart ? 'เริ่ม' : isEnd ? 'สิ้นสุด' : 'เลือกแล้ว')
+                : '';
+
+            return `
+                <button type="button"
+                    class="ss-mwk-card ${inRange ? 'in-range' : ''} ${(isStart || isEnd) ? 'is-edge' : ''} ${(isPast || isTooSoon) ? 'is-past' : ''} ${(allFull || partialFull) && !isPast && !isTooSoon ? 'is-full' : ''}"
+                    data-ss-pick-week="${escapeHtml(wk.start)}"
+                    ${selectable ? '' : 'disabled'}>
+                    <div class="ss-mwk-top">
+                        <span class="ss-mwk-date">${escapeHtml(formatCompactWeekRange(wk.start, wk.end))}</span>
+                        ${rangeTag ? `<span class="ss-wk-picked-tag">${rangeTag}</span>` : ''}
+                    </div>
+                    <div class="ss-mwk-sub">จ.–อา.</div>
+                    <div class="ss-mwk-foot">
+                        <span class="ss-cap-badge ${statusCls}">${escapeHtml(statusText)}</span>
+                        ${ownCodes.length > 0 ? `<span class="ss-mwk-own" data-ss-jump-code="${escapeHtml(ownCodes[0])}">★ ของคุณ</span>` : ''}
+                    </div>
+                </button>
+            `;
+        }).join('');
+
+        // Clean 6-week Slot Availability Table (Desktop — click any week directly to select!)
         const headCols = weeks.map(wk => {
             const selectable = isWeekSelectable(wk.start);
             const isStart = state.selectedStartMonday === wk.start;
@@ -2804,7 +2881,7 @@
                 <span class="ss-step-kicker">${isEditing ? 'Edit Campaign' : 'Step 1: Campaign Planning'}</span>
                 <h4>${isEditing ? 'แก้ไขรายละเอียดแคมเปญของคุณ' : 'เลือกตู้และช่วงสัปดาห์ที่ต้องการออกอากาศ (จันทร์ – อาทิตย์)'}</h4>
                 <p>${step1IntroDesc}</p>
-                <p style="margin-top:0.3rem;font-size:0.82rem;color:#9f4c40;font-weight:600;">* สล็อตโฆษณาจะไม่ถูกจองจนกว่าจะหลักฐานชำระเงินเต็มจำนวนและวีดีโอโฆษณาถูกอัพโหลดแล้วเท่านั้น</p>
+                <div class="ss-step-note">* สล็อตโฆษณาจะไม่ถูกจองจนกว่าจะหลักฐานชำระเงินเต็มจำนวนและวีดีโอโฆษณาถูกอัพโหลดแล้วเท่านั้น</div>
             </div>
 
             ${isEditingPaid ? `
@@ -2818,32 +2895,55 @@
                     <div style="font-size:0.8rem;color:#666;margin-top:0.5rem;">หากต้องการเปลี่ยนวันออกอากาศหรือตู้จุดติดตั้งหลังชำระเงินแล้ว กรุณาติดต่อทีมงาน Bare Minimum</div>
                 </div>
             ` : `
-            <!-- 1A. Dispensers + Slot Calendar -->
-            <div class="ss-card-simple">
+            <!-- 1A. Dispensers & Slot Count -->
+            <div class="ss-card-simple ss-plan-card">
+                <div class="ss-plan-section-head">
+                    <span class="ss-sec-num">1</span>
+                    <div>
+                        <div class="ss-plan-section-title">เลือกตู้จุดติดตั้ง (ขั้นต่ำ ${state.minDispensers} ตู้)</div>
+                    </div>
+                </div>
                 <div class="ss-plan-toolbar">
                     <div class="ss-disp-row">
-                        <span class="ss-mini-label">ตู้จุดติดตั้ง (ขั้นต่ำ ${state.minDispensers} ตู้):</span>
                         ${dispChipsHtml || '<span class="ss-muted">ยังไม่มีตู้เปิดให้บริการ</span>'}
                     </div>
                     <div class="ss-qty-stepper">
                         <span>สล็อต/ตู้/สัปดาห์</span>
-                        <button type="button" class="ss-qty-btn" id="ss-qty-minus">−</button>
-                        <strong>${state.slotsPerWeek}</strong>
-                        <button type="button" class="ss-qty-btn" id="ss-qty-plus">+</button>
+                        <div class="ss-qty-controls">
+                            <button type="button" class="ss-qty-btn" id="ss-qty-minus">−</button>
+                            <strong>${state.slotsPerWeek}</strong>
+                            <button type="button" class="ss-qty-btn" id="ss-qty-plus">+</button>
+                        </div>
                     </div>
                 </div>
 
                 ${state.dispensers.length > 0 && !minDispOk ? `<div class="ss-inline-error" style="margin-bottom:0.65rem;">กรุณาเลือกอย่างน้อย ${state.minDispensers} ตู้</div>` : ''}
 
-                <div class="ss-cal-nav-bar">
-                    <span class="ss-cal-guide"><i class="far fa-hand-pointer"></i> คลิกสัปดาห์เริ่มต้น และคลิกสัปดาห์สิ้นสุดบนตาราง</span>
-                    <div class="ss-btn-group">
-                        <button type="button" class="ss-btn-ghost" data-ss-shift-weeks="-4">← ก่อนหน้า</button>
-                        <button type="button" class="ss-btn-ghost" data-ss-shift-weeks="0">สัปดาห์แรกที่จองได้</button>
-                        <button type="button" class="ss-btn-ghost" data-ss-shift-weeks="4">ถัดไป →</button>
+                <div class="ss-plan-divider"></div>
+
+                <div class="ss-plan-section-head">
+                    <span class="ss-sec-num">2</span>
+                    <div>
+                        <div class="ss-plan-section-title">เลือกระยะเวลาแคมเปญ (จันทร์ – อาทิตย์)</div>
+                        <div class="ss-plan-section-sub">แตะสัปดาห์เริ่มต้น และแตะสัปดาห์สิ้นสุด</div>
                     </div>
                 </div>
 
+                <div class="ss-cal-nav-bar">
+                    <span class="ss-cal-guide"><i class="far fa-hand-pointer"></i> คลิกสัปดาห์เริ่มต้น และคลิกสัปดาห์สิ้นสุดบนตาราง</span>
+                    <div class="ss-btn-group ss-cal-nav-btns">
+                        <button type="button" class="ss-btn-ghost" data-ss-shift-weeks="-4">‹ ก่อนหน้า</button>
+                        <button type="button" class="ss-btn-ghost" data-ss-shift-weeks="0">สัปดาห์แรกที่จองได้</button>
+                        <button type="button" class="ss-btn-ghost" data-ss-shift-weeks="4">ถัดไป ›</button>
+                    </div>
+                </div>
+
+                <!-- Mobile 2-column Week Card Picker -->
+                <div class="ss-mobile-week-grid">
+                    ${mobileWeekCardsHtml}
+                </div>
+
+                <!-- Desktop 6-Week Matrix Table -->
                 <div class="ss-calendar-scroll">
                     <table class="ss-simple-table">
                         <thead>
@@ -2866,15 +2966,20 @@
                         <button type="button" class="ss-clear-link" id="ss-clear-weeks">ล้างวันที่</button>
                     </div>
                 ` : `
-                    <div class="ss-picked-hint">👆 กรุณาคลิกเลือกอย่างน้อย 1 สัปดาห์บนตารางด้านบนเพื่อคำนวณราคา</div>
+                    <div class="ss-picked-hint">แตะเลือกอย่างน้อย 1 สัปดาห์ด้านบนเพื่อคำนวณราคา</div>
                 `}
                 ${capIssues.length > 0 ? `<div class="ss-inline-error">⚠️ สล็อตไม่พอ: ${escapeHtml(capIssues.join(' | '))}</div>` : ''}
             </div>
             `}
 
             <!-- 1B. Customer Type Selector + Required Brand/Campaign & Dynamic Form -->
-            <div class="ss-card-simple" style="margin-top: 1rem;">
-                <div class="ss-card-simple-title">ข้อมูลสำหรับออกใบเสนอราคา</div>
+            <div class="ss-card-simple" style="margin-top: 0.9rem;">
+                <div class="ss-plan-section-head" style="margin-bottom:0.85rem;">
+                    <span class="ss-sec-num">${isEditingPaid ? '2' : '3'}</span>
+                    <div>
+                        <div class="ss-plan-section-title">ข้อมูลสำหรับออกใบเสนอราคา</div>
+                    </div>
+                </div>
 
                 <div style="margin-bottom: 1rem;">
                     <span class="ss-mini-label" style="display:block;margin-bottom:0.45rem;">เลือกประเภทผู้ซื้อ * ${isEditingPaid ? '<small style="color:#666;font-weight:500;">(ล็อคหลังชำระเงิน)</small>' : ''}</span>

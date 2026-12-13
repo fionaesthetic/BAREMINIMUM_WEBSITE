@@ -5680,6 +5680,10 @@ a.partner-contact-card:hover {
     text-overflow: ellipsis;
 }
 
+.ss-step-mobile-label {
+    display: none;
+}
+
 /* Modal Body & Footer */
 .ss-modal-body {
     flex: 1 1 auto;
@@ -5784,6 +5788,76 @@ a.partner-contact-card:hover {
     font-size: 0.86rem;
     color: var(--color-text-muted);
     margin: 0;
+}
+
+.ss-step-note {
+    margin-top: 0.55rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 10px;
+    background: #faf0ee;
+    border-left: 3px solid #c97668;
+    font-size: 0.8rem;
+    color: #8c3d32;
+    font-weight: 600;
+    line-height: 1.45;
+}
+
+.ss-plan-section-head {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.7rem;
+}
+
+.ss-sec-num {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #222222;
+    color: #f6f4f0;
+    font-family: var(--font-heading);
+    font-size: 0.75rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.ss-plan-section-title {
+    font-family: var(--font-heading);
+    font-size: 0.94rem;
+    font-weight: 700;
+    color: var(--color-secondary);
+    line-height: 1.3;
+}
+
+.ss-plan-section-sub {
+    display: none;
+    font-size: 0.74rem;
+    color: var(--color-text-muted);
+    margin-top: 1px;
+}
+
+.ss-plan-divider {
+    height: 1px;
+    background: rgba(34, 34, 34, 0.08);
+    margin: 1rem 0;
+}
+
+.ss-qty-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.ss-mobile-week-grid {
+    display: none;
+}
+
+.ss-cap-badge.cap-muted {
+    background: #f3f4f6;
+    color: #6b7280;
 }
 
 .ss-card-simple {
@@ -7065,22 +7139,22 @@ a.partner-contact-card:hover {
 
 @media (max-width: 640px) {
     .ss-modal {
-        padding: 0.45rem;
+        padding: 0.35rem;
     }
 
     .ss-modal-content {
-        max-height: 88vh;
-        max-height: 88dvh;
-        border-radius: 18px !important;
+        max-height: 92vh;
+        max-height: 92dvh;
+        border-radius: 20px !important;
     }
 
     .ss-modal-header {
-        padding: 0.6rem 0.85rem;
+        padding: 0.7rem 0.95rem;
         gap: 0.5rem;
     }
 
     .ss-modal-title {
-        font-size: 0.94rem;
+        font-size: 0.95rem;
         line-height: 1.25;
         margin: 0;
     }
@@ -7094,9 +7168,9 @@ a.partner-contact-card:hover {
     }
 
     .ss-my-campaigns-toggle {
-        padding: 0.34rem 0.62rem;
-        font-size: 0.72rem;
-        gap: 0.32rem;
+        padding: 0.36rem 0.65rem;
+        font-size: 0.73rem;
+        gap: 0.34rem;
     }
 
     .ss-tab-count {
@@ -7112,12 +7186,12 @@ a.partner-contact-card:hover {
         font-size: 1.2rem;
     }
 
-    /* Compact 4-column stepper so all 4 steps fit without horizontal scroll */
+    /* Clean 4-column stepper with short Thai labels — zero ellipsis truncation */
     .ss-five-stepper {
         display: grid;
         grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 0.3rem;
-        padding: 0.42rem 0.65rem;
+        gap: 0.32rem;
+        padding: 0.45rem 0.75rem;
         overflow-x: visible;
     }
 
@@ -7126,32 +7200,37 @@ a.partner-contact-card:hover {
         align-items: center;
         justify-content: center;
         text-align: center;
-        gap: 0.18rem;
-        padding: 0.34rem 0.2rem;
+        gap: 0.2rem;
+        padding: 0.38rem 0.25rem;
         min-width: 0;
-        border-radius: 10px;
+        border-radius: 11px;
     }
 
     .ss-step-circle {
-        width: 20px;
-        height: 20px;
-        font-size: 0.68rem;
+        width: 21px;
+        height: 21px;
+        font-size: 0.7rem;
     }
 
     .ss-step-text {
         width: 100%;
     }
 
-    .ss-step-text strong {
-        font-size: 0.62rem;
-        line-height: 1.15;
-    }
-
+    .ss-step-text strong,
     .ss-step-text small {
         display: none;
     }
 
-    /* Scrollable drawer & smooth modal body */
+    .ss-step-mobile-label {
+        display: block;
+        font-family: var(--font-heading);
+        font-size: 0.7rem;
+        font-weight: 700;
+        line-height: 1.15;
+        white-space: nowrap;
+    }
+
+    /* Scrollable drawer & spacious modal body */
     .ss-my-drawer {
         max-height: 44vh;
         max-height: 44dvh;
@@ -7160,16 +7239,16 @@ a.partner-contact-card:hover {
     }
 
     .ss-drawer-inner {
-        padding: 0.7rem 0.85rem 0.85rem;
+        padding: 0.75rem 0.95rem 0.9rem;
     }
 
     .ss-drawer-head {
-        font-size: 0.82rem;
-        margin-bottom: 0.5rem;
+        font-size: 0.84rem;
+        margin-bottom: 0.55rem;
     }
 
     .ss-drawer-item {
-        padding: 0.5rem 0.65rem;
+        padding: 0.55rem 0.7rem;
         gap: 0.45rem;
     }
 
@@ -7181,73 +7260,103 @@ a.partner-contact-card:hover {
     .ss-lookup-compact {
         flex-direction: column;
         align-items: stretch;
-        gap: 0.4rem;
-        font-size: 0.76rem;
+        gap: 0.45rem;
+        font-size: 0.78rem;
     }
 
     .ss-modal-body {
-        padding: 0.75rem 0.85rem 1.1rem;
+        padding: 0.9rem 0.95rem 1.25rem;
         -webkit-overflow-scrolling: touch;
         overscroll-behavior: contain;
     }
 
     .ss-modal-footer {
-        padding: 0.45rem 0.85rem;
+        padding: 0.5rem 0.95rem;
     }
 
     .ss-direct-contact-link {
-        font-size: 0.75rem;
+        font-size: 0.78rem;
     }
 
     .ss-alert {
-        padding: 0.6rem 0.75rem;
-        font-size: 0.78rem;
-        margin-bottom: 0.7rem;
-        border-radius: 11px;
+        padding: 0.65rem 0.8rem;
+        font-size: 0.8rem;
+        margin-bottom: 0.75rem;
+        border-radius: 12px;
     }
 
-    /* Step intro & cards */
+    /* Calm, airy step intro & cards */
     .ss-step-intro {
-        margin-bottom: 0.65rem;
+        margin-bottom: 0.85rem;
     }
 
     .ss-step-kicker {
-        font-size: 0.66rem;
-        margin-bottom: 0.1rem;
-    }
-
-    .ss-step-intro h4 {
-        font-size: 0.96rem;
-        line-height: 1.3;
+        font-size: 0.68rem;
         margin-bottom: 0.15rem;
     }
 
+    .ss-step-intro h4 {
+        font-size: 1.02rem;
+        line-height: 1.35;
+        margin-bottom: 0.25rem;
+    }
+
     .ss-step-intro p {
-        font-size: 0.76rem;
-        line-height: 1.4;
+        font-size: 0.79rem;
+        line-height: 1.5;
+    }
+
+    .ss-step-note {
+        margin-top: 0.55rem;
+        padding: 0.5rem 0.7rem;
+        font-size: 0.75rem;
+        line-height: 1.45;
     }
 
     .ss-card-simple {
-        padding: 0.85rem 0.9rem;
-        border-radius: 14px;
+        padding: 1rem 0.95rem;
+        border-radius: 16px;
     }
 
     .ss-card-simple-title {
-        font-size: 0.86rem;
-        margin-bottom: 0.6rem;
+        font-size: 0.9rem;
+        margin-bottom: 0.7rem;
+    }
+
+    .ss-plan-section-head {
+        margin-bottom: 0.65rem;
+        gap: 0.55rem;
+    }
+
+    .ss-sec-num {
+        width: 22px;
+        height: 22px;
+        font-size: 0.72rem;
+    }
+
+    .ss-plan-section-title {
+        font-size: 0.88rem;
+    }
+
+    .ss-plan-section-sub {
+        display: block;
+    }
+
+    .ss-plan-divider {
+        margin: 1rem 0;
     }
 
     /* Active campaign strip & deadline bar */
     .ss-active-strip {
-        padding: 0.65rem 0.8rem;
-        gap: 0.55rem;
-        border-radius: 13px;
-        margin-bottom: 0.7rem;
+        padding: 0.75rem 0.85rem;
+        gap: 0.6rem;
+        border-radius: 14px;
+        margin-bottom: 0.75rem;
     }
 
     .ss-active-strip-info {
         gap: 0.45rem;
-        font-size: 0.82rem;
+        font-size: 0.84rem;
     }
 
     .ss-code-lg {
@@ -7256,192 +7365,290 @@ a.partner-contact-card:hover {
     }
 
     .ss-active-strip-meta {
-        font-size: 0.72rem;
-        line-height: 1.35;
+        font-size: 0.74rem;
+        line-height: 1.4;
     }
 
     .ss-active-strip-actions {
         width: 100%;
-        gap: 0.35rem !important;
+        gap: 0.38rem !important;
     }
 
     .ss-active-strip-actions .ss-btn-ghost,
     .ss-active-strip-actions .ss-btn-danger-ghost {
-        padding: 0.34rem 0.58rem;
-        font-size: 0.72rem;
+        padding: 0.38rem 0.62rem;
+        font-size: 0.73rem;
         border-radius: 8px;
     }
 
     .ss-deadline-bar {
-        padding: 0.55rem 0.75rem;
-        font-size: 0.74rem;
+        padding: 0.6rem 0.8rem;
+        font-size: 0.76rem;
         gap: 0.4rem;
-        margin-bottom: 0.7rem;
-        border-radius: 11px;
+        margin-bottom: 0.75rem;
+        border-radius: 12px;
     }
 
     .ss-deadline-badge {
-        font-size: 0.68rem;
-        padding: 0.18rem 0.52rem;
+        font-size: 0.69rem;
+        padding: 0.18rem 0.55rem;
     }
 
     .ss-deadline-note {
-        font-size: 0.7rem;
+        font-size: 0.71rem;
     }
 
     .ss-edit-mode-bar,
     .ss-delete-confirm-bar {
-        padding: 0.65rem 0.75rem;
-        font-size: 0.76rem;
+        padding: 0.7rem 0.8rem;
+        font-size: 0.78rem;
         gap: 0.5rem;
-        border-radius: 11px;
-        margin-bottom: 0.7rem;
+        border-radius: 12px;
+        margin-bottom: 0.75rem;
     }
 
-    /* Step 1: Compact dispenser selector & swipeable calendar */
+    /* Step 1: Clean left-aligned dispenser cards + tidy inline slot stepper */
     .ss-plan-toolbar {
-        gap: 0.5rem;
-        margin-bottom: 0.6rem;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.65rem;
+        margin-bottom: 0.25rem;
     }
 
     .ss-disp-row {
-        gap: 0.35rem;
-    }
-
-    .ss-mini-label {
-        font-size: 0.74rem;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.45rem;
     }
 
     .ss-disp-pill {
-        padding: 0.32rem 0.62rem;
-        font-size: 0.74rem;
-        gap: 0.3rem;
+        width: 100%;
+        justify-content: flex-start;
+        text-align: left;
+        border-radius: 12px;
+        padding: 0.6rem 0.8rem;
+        font-size: 0.82rem;
+        line-height: 1.35;
+        gap: 0.55rem;
+        border-width: 1.5px;
+    }
+
+    .ss-disp-pill i {
+        font-size: 1rem;
+        flex-shrink: 0;
     }
 
     .ss-qty-stepper {
-        padding: 0.22rem 0.5rem;
-        font-size: 0.74rem;
-        gap: 0.4rem;
+        width: 100%;
+        justify-content: space-between;
+        border-radius: 12px;
+        padding: 0.48rem 0.8rem;
+        font-size: 0.82rem;
+        font-weight: 600;
     }
 
     .ss-qty-btn {
-        width: 24px;
-        height: 24px;
+        width: 28px;
+        height: 28px;
+        font-size: 0.95rem;
     }
 
+    /* Step 1 Week Navigator: slim 3-button row */
     .ss-cal-nav-bar {
-        margin-bottom: 0.45rem;
-        gap: 0.35rem;
+        margin-bottom: 0.65rem;
+        gap: 0;
     }
 
     .ss-cal-guide {
-        font-size: 0.72rem;
+        display: none;
+    }
+
+    .ss-cal-nav-btns {
         width: 100%;
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        gap: 0.35rem;
     }
 
+    .ss-cal-nav-btns .ss-btn-ghost {
+        padding: 0.4rem 0.6rem;
+        font-size: 0.75rem;
+        border-radius: 9px;
+        text-align: center;
+    }
+
+    /* Hide cramped matrix table on phones, show clean 2-column Week Cards instead! */
     .ss-calendar-scroll {
-        -webkit-overflow-scrolling: touch;
-        border-radius: 11px;
+        display: none;
     }
 
-    .ss-simple-table {
-        min-width: 470px;
+    .ss-mobile-week-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem;
     }
 
-    .ss-simple-sticky {
-        min-width: 112px;
-        max-width: 122px;
-        padding: 0.45rem 0.5rem;
-        font-size: 0.72rem;
+    .ss-mwk-card {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.25rem;
+        padding: 0.68rem 0.72rem;
+        border-radius: 13px;
+        border: 1.5px solid rgba(34, 34, 34, 0.11);
+        background: #faf9f7;
+        color: var(--color-secondary);
+        font-family: var(--font-body);
+        text-align: left;
+        cursor: pointer;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
     }
 
-    .ss-simple-sticky strong {
-        font-size: 0.73rem;
-        line-height: 1.22;
+    .ss-mwk-card:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
     }
 
-    .ss-simple-sticky small {
-        font-size: 0.64rem;
+    .ss-mwk-card.is-full {
+        background: #fef2f2;
+        border-color: #fecaca;
     }
 
-    .ss-simple-wk-th {
-        min-width: 78px;
+    .ss-mwk-card.in-range {
+        background: #faf0ee;
+        border-color: #d89084;
     }
 
-    .ss-wk-head-btn {
-        padding: 0.42rem 0.25rem;
+    .ss-mwk-card.is-edge {
+        background: #222222;
+        border-color: #222222;
+        color: #ffffff;
     }
 
-    .ss-wk-head-main {
-        font-size: 0.7rem;
+    .ss-mwk-top {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.25rem;
     }
 
-    .ss-wk-head-sub {
-        font-size: 0.63rem;
+    .ss-mwk-date {
+        font-family: var(--font-heading);
+        font-size: 0.81rem;
+        font-weight: 700;
+        line-height: 1.25;
     }
 
-    .ss-simple-cell {
-        padding: 0.45rem 0.25rem;
+    .ss-mwk-sub {
+        font-size: 0.68rem;
+        opacity: 0.68;
     }
 
-    .ss-cap-badge {
-        padding: 0.16rem 0.42rem;
-        font-size: 0.66rem;
+    .ss-mwk-foot {
+        width: 100%;
+        margin-top: 0.2rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.25rem;
+        flex-wrap: wrap;
+    }
+
+    .ss-mwk-card.is-edge .ss-cap-badge.cap-ok {
+        background: rgba(110, 231, 183, 0.2);
+        color: #6ee7b7;
+    }
+
+    .ss-mwk-card.is-edge .ss-cap-badge.cap-full {
+        background: rgba(254, 202, 202, 0.22);
+        color: #fecaca;
+    }
+
+    .ss-mwk-own {
+        font-size: 0.65rem;
+        font-weight: 700;
+        padding: 2px 6px;
+        border-radius: 6px;
+        background: #222222;
+        color: #F6D365;
+    }
+
+    .ss-mwk-card.is-edge .ss-mwk-own {
+        background: rgba(246, 211, 101, 0.2);
     }
 
     .ss-picked-banner {
-        padding: 0.55rem 0.75rem;
-        font-size: 0.76rem;
+        margin-top: 0.7rem;
+        padding: 0.65rem 0.8rem;
+        font-size: 0.78rem;
+        line-height: 1.45;
     }
 
     .ss-picked-hint {
-        font-size: 0.74rem;
+        margin-top: 0.65rem;
+        font-size: 0.76rem;
+    }
+
+    /* Buyer type segmented pills: neat 50/50 split on mobile */
+    .ss-pay-type-pills {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.45rem;
+    }
+
+    .ss-type-pill {
+        text-align: center;
+        padding: 0.5rem 0.65rem;
+        border-radius: 11px;
+        font-size: 0.82rem;
     }
 
     /* Forms & checkout bar (16px input font prevents iOS Safari zoom on focus) */
     .ss-form-grid {
         grid-template-columns: 1fr;
-        gap: 0.55rem;
+        gap: 0.65rem;
     }
 
     .ss-field label {
-        font-size: 0.75rem;
-        margin-bottom: 0.2rem;
+        font-size: 0.78rem;
+        margin-bottom: 0.24rem;
     }
 
     .ss-input {
         font-size: 16px;
-        padding: 0.46rem 0.7rem;
-        border-radius: 9px;
+        padding: 0.52rem 0.75rem;
+        border-radius: 10px;
     }
 
     .ss-input-sm {
         font-size: 16px;
-        padding: 0.38rem 0.65rem;
+        padding: 0.42rem 0.7rem;
     }
 
     .ss-corp-box {
-        padding: 0.7rem 0.75rem;
-        border-radius: 11px;
+        padding: 0.75rem 0.8rem;
+        border-radius: 12px;
     }
 
     .ss-checkout-bar {
-        padding: 0.85rem 0.95rem;
-        border-radius: 14px;
-        gap: 0.65rem;
+        margin-top: 0.9rem;
+        padding: 0.95rem 1rem;
+        border-radius: 16px;
+        gap: 0.7rem;
         flex-direction: column;
         align-items: stretch;
     }
 
     .ss-checkout-math {
-        font-size: 0.75rem;
+        font-size: 0.78rem;
         gap: 0.4rem;
     }
 
     .ss-checkout-right {
         flex-direction: column;
         align-items: stretch;
-        gap: 0.6rem;
+        gap: 0.65rem;
     }
 
     .ss-checkout-total {
@@ -7452,152 +7659,152 @@ a.partner-contact-card:hover {
     }
 
     .ss-checkout-total strong {
-        font-size: 1.22rem;
+        font-size: 1.28rem;
     }
 
     .ss-checkout-right .btn {
         width: 100%;
         justify-content: center;
-        padding: 0.7rem 1rem;
-        font-size: 0.86rem;
+        padding: 0.75rem 1rem;
+        font-size: 0.9rem;
     }
 
     /* Step 2 & 3 compact panels */
     .ss-two-col {
-        gap: 0.7rem;
+        gap: 0.8rem;
     }
 
     .ss-bank-panel {
-        padding: 0.9rem 0.95rem;
-        border-radius: 14px;
-        gap: 0.7rem;
+        padding: 0.95rem 1rem;
+        border-radius: 16px;
+        gap: 0.75rem;
     }
 
     .ss-bank-detail-list {
-        font-size: 0.8rem;
-        gap: 0.4rem;
+        font-size: 0.82rem;
+        gap: 0.45rem;
     }
 
     .ss-bank-acc-box {
-        padding: 0.55rem 0.7rem;
+        padding: 0.6rem 0.75rem;
         border-radius: 11px;
     }
 
     .ss-bank-acc-num {
-        font-size: 1rem;
+        font-size: 1.05rem;
     }
 
     .ss-money-overview {
         gap: 0.35rem;
-        padding-top: 0.65rem;
+        padding-top: 0.7rem;
     }
 
     .ss-money-overview span {
-        font-size: 0.66rem;
+        font-size: 0.68rem;
     }
 
     .ss-money-overview strong {
-        font-size: 0.84rem;
+        font-size: 0.88rem;
     }
 
     .ss-save-code-box {
-        font-size: 0.72rem;
-        padding: 0.5rem 0.65rem;
+        font-size: 0.74rem;
+        padding: 0.55rem 0.7rem;
     }
 
     .ss-upload-hero {
-        padding: 0.85rem 0.75rem;
-        border-radius: 12px;
-        gap: 0.45rem;
+        padding: 0.95rem 0.8rem;
+        border-radius: 13px;
+        gap: 0.5rem;
     }
 
     .ss-upload-prompt,
     .ss-upload-done {
-        font-size: 0.78rem;
+        font-size: 0.8rem;
     }
 
     .ss-upload-cta {
-        padding: 0.46rem 0.95rem;
-        font-size: 0.78rem;
+        padding: 0.5rem 1rem;
+        font-size: 0.8rem;
     }
 
     .ss-paid-banner {
-        padding: 0.7rem 0.8rem;
-        font-size: 0.79rem;
-        border-radius: 11px;
+        padding: 0.75rem 0.85rem;
+        font-size: 0.81rem;
+        border-radius: 12px;
     }
 
     .ss-spec-cards {
-        gap: 0.45rem;
+        gap: 0.5rem;
     }
 
     .ss-spec-row {
-        padding: 0.55rem 0.65rem;
-        gap: 0.55rem;
+        padding: 0.6rem 0.7rem;
+        gap: 0.6rem;
     }
 
     .ss-spec-ico {
-        width: 28px;
-        height: 28px;
-        font-size: 0.82rem;
+        width: 30px;
+        height: 30px;
+        font-size: 0.85rem;
     }
 
     .ss-spec-row strong {
-        font-size: 0.78rem;
+        font-size: 0.8rem;
     }
 
     .ss-spec-row span {
-        font-size: 0.72rem;
+        font-size: 0.74rem;
     }
 
     .ss-video-preview {
-        max-height: 190px;
+        max-height: 200px;
     }
 
     /* Step 4 & Guard boxes */
     .ss-golive-box {
-        padding: 0.75rem 0.85rem;
-        gap: 0.55rem;
-        font-size: 0.78rem;
-        border-radius: 12px;
+        padding: 0.85rem 0.9rem;
+        gap: 0.6rem;
+        font-size: 0.8rem;
+        border-radius: 13px;
     }
 
     .ss-check-item {
-        padding: 0.7rem 0.75rem;
-        gap: 0.55rem;
+        padding: 0.75rem 0.8rem;
+        gap: 0.6rem;
         flex-wrap: wrap;
     }
 
     .ss-check-body strong {
-        font-size: 0.82rem;
+        font-size: 0.84rem;
     }
 
     .ss-check-body span {
-        font-size: 0.73rem;
+        font-size: 0.75rem;
     }
 
     .ss-step-footer {
-        margin-top: 0.85rem;
+        margin-top: 0.9rem;
         gap: 0.5rem;
     }
 
     .ss-step-footer .ss-btn-ghost,
     .ss-step-footer .btn {
-        font-size: 0.76rem;
-        padding: 0.45rem 0.75rem;
+        font-size: 0.78rem;
+        padding: 0.48rem 0.8rem;
     }
 
     .ss-guard-box {
-        padding: 1.35rem 0.95rem;
-        border-radius: 14px;
+        padding: 1.4rem 1rem;
+        border-radius: 16px;
     }
 
     .ss-guard-box h4 {
-        font-size: 1rem;
+        font-size: 1.02rem;
     }
 
     .ss-guard-box p {
-        font-size: 0.78rem;
-        margin-bottom: 0.9rem;
+        font-size: 0.8rem;
+        margin-bottom: 0.95rem;
     }
 }
