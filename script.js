@@ -833,7 +833,7 @@ async function initPartnerMarketplace() {
                     <span class="section-badge">Our Partners</span>
                     <h2>พาร์ทเนอร์ของเรา</h2>
                     <p>กำลังอัปเดตแบรนด์พาร์ทเนอร์ของเราเร็วๆ นี้ สนใจร่วมสร้างแคมเปญสื่อโฆษณาเพื่อผู้หญิงกับ Bare Minimum Media?</p>
-                    <a href="Join-the-Movement" class="btn btn-primary">
+                    <a href="Advertise-With-Us" class="btn btn-primary">
                         <i class="fas fa-handshake"></i> ดูรายละเอียดการร่วมงานกับเรา
                     </a>
                 </div>
