@@ -2977,6 +2977,13 @@
                 `}
             </div>
 
+            <!-- Mobile-only direct contact pill positioned cleanly above sticky checkout bar -->
+            <div class="ss-mobile-contact-row">
+                <button type="button" class="ss-direct-contact-link" data-ss-open-direct-contact>
+                    <i class="fas fa-headset"></i> ต้องการปรึกษาทีมงานโดยตรง?
+                </button>
+            </div>
+
             <!-- 1C. Clear Price Summary & Primary CTA (Full Payment Only) -->
             <div class="ss-checkout-bar">
                 <div class="ss-checkout-left">
@@ -3261,8 +3268,8 @@
                         <div class="ss-paid-banner">
                             <i class="fas fa-lock"></i>
                             ${getCustomerCampaignStatus(b).key === 'confirmed'
-                        ? 'แคมเปญได้รับการยืนยัน (Confirmed) เรียบร้อยแล้ว — ไม่สามารถแก้ไขไฟล์วิดีโอได้ หากต้องการเปลี่ยนแปลงกรุณาติดต่อทีมงาน Bare Minimum'
-                        : 'วิดีโอโฆษณาของคุณได้รับการยืนยันจากทีมงานเรียบร้อยแล้ว — ไม่สามารถแก้ไขหรือลบไฟล์วิดีโอได้ หากต้องการเปลี่ยนแปลงกรุณาติดต่อทีมงาน Bare Minimum'}
+                    ? 'แคมเปญได้รับการยืนยัน (Confirmed) เรียบร้อยแล้ว — ไม่สามารถแก้ไขไฟล์วิดีโอได้ หากต้องการเปลี่ยนแปลงกรุณาติดต่อทีมงาน Bare Minimum'
+                    : 'วิดีโอโฆษณาของคุณได้รับการยืนยันจากทีมงานเรียบร้อยแล้ว — ไม่สามารถแก้ไขหรือลบไฟล์วิดีโอได้ หากต้องการเปลี่ยนแปลงกรุณาติดต่อทีมงาน Bare Minimum'}
                         </div>
                         <div style="margin-top: 0.9rem; padding: 0.8rem 1rem; border-radius: 12px; background: #f0fdf4; border: 1px solid #bbf7d0; color: #065f46; font-size: 0.88rem; line-height: 1.5; display: flex; align-items: flex-start; gap: 0.55rem;">
                             <i class="fab fa-line" style="font-size: 1.15rem; margin-top: 2px; color: #06c755; flex-shrink: 0;"></i>
@@ -3517,11 +3524,15 @@
 
         stepper.querySelectorAll('[data-ss-step]').forEach(btn => {
             const n = Number(btn.getAttribute('data-ss-step'));
-            btn.classList.toggle('active', n === state.currentStep);
-            btn.classList.toggle('done', stepDone[n] && n !== state.currentStep);
+            const isActive = n === state.currentStep;
+            btn.classList.toggle('active', isActive);
+            btn.classList.toggle('done', stepDone[n] && !isActive);
             const circle = btn.querySelector('.ss-step-circle');
             if (circle) {
                 circle.innerHTML = stepDone[n] ? '<i class="fas fa-check"></i>' : String(n);
+            }
+            if (isActive && window.innerWidth < 768) {
+                stepper.scrollLeft = Math.max(0, btn.offsetLeft - (stepper.clientWidth - btn.offsetWidth) / 2);
             }
         });
     }
@@ -3555,8 +3566,13 @@
         else html = renderStep4();
 
         body.innerHTML = alertsHtml + html;
+        const modalContent = document.querySelector('#modal-self-service .ss-modal-content');
+        if (modalContent) {
+            modalContent.classList.toggle('is-step-1', state.currentStep === 1);
+        }
         if (lastRenderedStep !== state.currentStep) {
             body.scrollTop = 0;
+            if (modalContent) modalContent.scrollTop = 0;
             lastRenderedStep = state.currentStep;
         }
         bindBodyEvents();
@@ -3572,6 +3588,18 @@
                 state.currentStep = Number(btn.getAttribute('data-ss-goto'));
                 state.errorMsg = '';
                 render();
+            });
+        });
+
+        // Mobile direct contact pill (above sticky checkout bar on Step 1)
+        body.querySelectorAll('[data-ss-open-direct-contact]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                closeModal();
+                const contactModal = document.getElementById('modal-partner');
+                if (contactModal) {
+                    contactModal.classList.add('active');
+                    document.body.style.overflow = 'hidden';
+                }
             });
         });
 
@@ -3883,45 +3911,6 @@
         }
     }
 
-    let lastLayoutWidth = 0;
-
-    function fitSelfServiceModal(force = false) {
-        const modal = document.getElementById('modal-self-service');
-        if (!modal) return;
-        const content = modal.querySelector('.ss-modal-content');
-        if (!content) return;
-
-        const winW = window.innerWidth;
-        // Ignore virtual-keyboard height-only resizes so the popup stays 100% identical
-        // in size and position whether the mobile keypad is open or closed.
-        if (!force && lastLayoutWidth > 0 && Math.abs(winW - lastLayoutWidth) <= 2) {
-            return;
-        }
-        lastLayoutWidth = winW;
-
-        const winH = Math.max(window.innerHeight, document.documentElement.clientHeight || 0);
-        const HALF_DESKTOP_W = 660;
-        const HALF_DESKTOP_H = 1020;
-
-        if (winW < 780) {
-            const availW = Math.max(240, winW - 16);
-            const availH = Math.max(240, winH - 24);
-            const scale = Math.min(1, availW / HALF_DESKTOP_W, availH / HALF_DESKTOP_H);
-
-            content.classList.add('is-desktop-scaled');
-            content.style.setProperty('--ss-scale', String(scale));
-            content.style.setProperty('--ss-scaled-h', `${HALF_DESKTOP_H}px`);
-            modal.style.top = '0px';
-            modal.style.height = `${Math.round(winH)}px`;
-        } else {
-            content.classList.remove('is-desktop-scaled');
-            content.style.removeProperty('--ss-scale');
-            content.style.removeProperty('--ss-scaled-h');
-            modal.style.top = '';
-            modal.style.height = '';
-        }
-    }
-
     function openModal() {
         const modal = document.getElementById('modal-self-service');
         if (!modal) return;
@@ -3930,7 +3919,6 @@
         state.successMsg = '';
         state.showMyDrawer = false;
         lockBodyScrollForModal();
-        fitSelfServiceModal(true);
         modal.classList.add('active');
         loadAvailabilityAndMyBookings();
     }
@@ -3940,8 +3928,6 @@
         if (!modal) return;
         state.isOpen = false;
         modal.classList.remove('active');
-        modal.style.top = '';
-        modal.style.height = '';
         unlockBodyScrollForModal();
     }
 
@@ -3999,10 +3985,6 @@
                 }
             });
         }
-
-        window.addEventListener('resize', () => fitSelfServiceModal(false));
-        window.addEventListener('orientationchange', () => setTimeout(() => fitSelfServiceModal(true), 200));
-        fitSelfServiceModal(true);
 
         // Auto-open campaign if user arrived via 1-Click Magic Link (?code=...&token=...)
         const params = new URLSearchParams(window.location.search);
