@@ -2830,14 +2830,6 @@
                     <div class="ss-disp-row">
                         ${dispChipsHtml || '<span class="ss-muted">ยังไม่มีตู้เปิดให้บริการ</span>'}
                     </div>
-                    <div class="ss-qty-stepper">
-                        <span>สล็อต/ตู้/สัปดาห์</span>
-                        <div class="ss-qty-controls">
-                            <button type="button" class="ss-qty-btn" id="ss-qty-minus">−</button>
-                            <strong>${state.slotsPerWeek}</strong>
-                            <button type="button" class="ss-qty-btn" id="ss-qty-plus">+</button>
-                        </div>
-                    </div>
                 </div>
 
                 ${state.dispensers.length > 0 && !minDispOk ? `<div class="ss-inline-error" style="margin-bottom:0.65rem;">กรุณาเลือกอย่างน้อย ${state.minDispensers} ตู้</div>` : ''}
@@ -3590,23 +3582,6 @@
             });
         });
 
-        const minusBtn = body.querySelector('#ss-qty-minus');
-        const plusBtn = body.querySelector('#ss-qty-plus');
-        if (minusBtn) minusBtn.addEventListener('click', () => {
-            const next = Math.max(1, state.slotsPerWeek - 1);
-            if (next !== state.slotsPerWeek) {
-                state.slotsPerWeek = next;
-                loadAvailabilityAndMyBookings();
-            }
-        });
-        if (plusBtn) plusBtn.addEventListener('click', () => {
-            const next = Math.min(state.maxSlots, state.slotsPerWeek + 1);
-            if (next !== state.slotsPerWeek) {
-                state.slotsPerWeek = next;
-                loadAvailabilityAndMyBookings();
-            }
-        });
-
         body.querySelectorAll('[data-ss-shift-weeks]').forEach(btn => {
             btn.addEventListener('click', () => {
                 const delta = Number(btn.getAttribute('data-ss-shift-weeks'));
@@ -3875,19 +3850,45 @@
         if (!modal) return;
         const content = modal.querySelector('.ss-modal-content');
         if (!content) return;
-        const vw = (window.visualViewport && window.visualViewport.width) || window.innerWidth;
-        const vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+
+        // Always compute scale from layout viewport (window.innerWidth/Height) so opening
+        // the mobile keyboard never shrinks the popup horizontally.
+        const winW = window.innerWidth;
+        const winH = window.innerHeight;
         const HALF_DESKTOP_W = 720;
         const HALF_DESKTOP_H = 1040;
-        if (vw < 780) {
-            const availW = Math.max(240, vw - 16);
-            const availH = Math.max(240, vh - 24);
+
+        if (winW < 780) {
+            const availW = Math.max(240, winW - 16);
+            const availH = Math.max(240, winH - 24);
             const scale = Math.min(1, availW / HALF_DESKTOP_W, availH / HALF_DESKTOP_H);
+
             content.classList.add('is-desktop-scaled');
             content.style.setProperty('--ss-scale', String(scale));
+
+            // Keep modal anchored cleanly inside the visible area above the mobile keyboard
+            // so iOS Safari never pushes the popup off the top of the screen when typing.
+            const vv = window.visualViewport;
+            const vpH = vv ? vv.height : winH;
+            const vpTop = vv ? vv.offsetTop : 0;
+            const keyboardOpen = vv && (winH - vv.height > 100);
+
+            if (keyboardOpen) {
+                modal.style.top = `${Math.max(0, Math.round(vpTop))}px`;
+                modal.style.height = `${Math.round(vpH)}px`;
+                const fitContentH = Math.max(420, Math.min(HALF_DESKTOP_H, Math.floor((vpH - 16) / scale)));
+                content.style.setProperty('--ss-scaled-h', `${fitContentH}px`);
+            } else {
+                modal.style.top = '';
+                modal.style.height = '';
+                content.style.setProperty('--ss-scaled-h', `${HALF_DESKTOP_H}px`);
+            }
         } else {
             content.classList.remove('is-desktop-scaled');
             content.style.removeProperty('--ss-scale');
+            content.style.removeProperty('--ss-scaled-h');
+            modal.style.top = '';
+            modal.style.height = '';
         }
     }
 
@@ -3909,6 +3910,8 @@
         if (!modal) return;
         state.isOpen = false;
         modal.classList.remove('active');
+        modal.style.top = '';
+        modal.style.height = '';
         document.body.style.overflow = '';
     }
 
@@ -3970,7 +3973,20 @@
         window.addEventListener('resize', fitSelfServiceModal);
         if (window.visualViewport) {
             window.visualViewport.addEventListener('resize', fitSelfServiceModal);
+            window.visualViewport.addEventListener('scroll', fitSelfServiceModal);
         }
+        modal.addEventListener('focusin', (e) => {
+            if (!state.isOpen || window.innerWidth >= 780) return;
+            const target = e.target;
+            if (!target || !target.matches || !target.matches('input, textarea, select')) return;
+            setTimeout(() => {
+                fitSelfServiceModal();
+                const body = document.getElementById('ss-modal-body');
+                if (body && body.contains(target)) {
+                    target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                }
+            }, 180);
+        });
         fitSelfServiceModal();
 
         // Auto-open campaign if user arrived via 1-Click Magic Link (?code=...&token=...)

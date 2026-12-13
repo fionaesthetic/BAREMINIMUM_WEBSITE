@@ -5417,8 +5417,9 @@ a.partner-contact-card:hover {
     width: 720px !important;
     min-width: 720px !important;
     max-width: none !important;
-    height: 1040px !important;
+    height: var(--ss-scaled-h, 1040px) !important;
     max-height: none !important;
+    transition: none;
 }
 
 .ss-modal-content.is-desktop-scaled .ss-modal-header,
