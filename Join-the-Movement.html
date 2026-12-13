@@ -30,6 +30,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css?v=6.0">
 </head>
 
 <body>
@@ -821,13 +822,14 @@
             <!-- Collapsible My Campaigns & Lookup Drawer (Strictly Own Campaigns Only) -->
             <div class="ss-my-drawer" id="ss-my-drawer" hidden></div>
 
-            <!-- 5-Step Progress Bar (1-to-1 with ขั้นตอนการเริ่มแคมเปญกับเรา) -->
+            <!-- 4-Step Progress Bar -->
             <div class="ss-five-stepper" id="ss-five-stepper" role="tablist">
                 <button type="button" class="ss-step-tab active" data-ss-step="1" role="tab">
                     <span class="ss-step-circle">1</span>
                     <span class="ss-step-text">
                         <strong>Campaign Planning</strong>
                         <small>เลือกตู้ &amp; สัปดาห์</small>
+                        <span class="ss-step-mobile-label">วางแผน</span>
                     </span>
                 </button>
                 <button type="button" class="ss-step-tab" data-ss-step="2" role="tab">
@@ -835,6 +837,7 @@
                     <span class="ss-step-text">
                         <strong>Payment</strong>
                         <small>ชำระเงิน &amp; แนบหลักฐานการชำระเงิน</small>
+                        <span class="ss-step-mobile-label">ชำระเงิน</span>
                     </span>
                 </button>
                 <button type="button" class="ss-step-tab" data-ss-step="3" role="tab">
@@ -842,6 +845,7 @@
                     <span class="ss-step-text">
                         <strong>Upload Your Ads</strong>
                         <small>อัปโหลดวิดีโอ 15 วิ</small>
+                        <span class="ss-step-mobile-label">วิดีโอ</span>
                     </span>
                 </button>
                 <button type="button" class="ss-step-tab" data-ss-step="4" role="tab">
@@ -849,6 +853,7 @@
                     <span class="ss-step-text">
                         <strong>Your Campaign Status</strong>
                         <small>สถานะแคมเปญ</small>
+                        <span class="ss-step-mobile-label">สถานะ</span>
                     </span>
                 </button>
             </div>
@@ -914,6 +919,7 @@
 
     <!-- Custom JS -->
     <script src="script.js?v=5.0"></script>
-    <script src="self-service-booking.js?v=9.7"></script>
+    <script src="self-service-booking.js?v=9.8"></script>
+</body>
 
 </html>
