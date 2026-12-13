@@ -3866,8 +3866,8 @@
         // the mobile keyboard never shrinks the popup horizontally.
         const winW = window.innerWidth;
         const winH = window.innerHeight;
-        const HALF_DESKTOP_W = 720;
-        const HALF_DESKTOP_H = 1040;
+        const HALF_DESKTOP_W = 660;
+        const HALF_DESKTOP_H = 1020;
 
         if (winW < 780) {
             const availW = Math.max(240, winW - 16);
