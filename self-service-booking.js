@@ -2686,16 +2686,125 @@
         const capIssues = getSelectionCapacityIssues();
         const fin = computeFinancials();
         const minDispOk = state.selectedDispenserIds.length >= state.minDispensers;
+        const missingDispCount = Math.max(0, state.minDispensers - state.selectedDispenserIds.length);
+        const dispValidBadgeHtml = state.dispensers.length > 0
+            ? (minDispOk
+                ? `<span class="ss-kiosk-valid-badge is-ok">เลือกแล้ว ${state.selectedDispenserIds.length} ตู้ (ครบขั้นต่ำ ✓)</span>`
+                : `<span class="ss-kiosk-valid-badge is-warn">เลือกเพิ่มอีก ${missingDispCount} ตู้</span>`)
+            : '';
         const effectiveEnd = state.selectedEndMonday || state.selectedStartMonday;
+        const currentDurationWeeks = selectedWeeks.length > 0 ? selectedWeeks.length : 1;
 
-        // Dispenser selection pills
+        // Dispenser selection pills (Desktop — with clear + / ✓ × toggle state)
         const dispChipsHtml = state.dispensers.map(m => {
             const picked = state.selectedDispenserIds.includes(m.id);
             return `
                 <button type="button" class="ss-disp-pill ${picked ? 'selected' : ''}" data-ss-toggle-disp="${escapeHtml(m.id)}">
-                    <i class="${picked ? 'fas fa-check-circle' : 'far fa-circle'}"></i>
+                    <i class="${picked ? 'fas fa-check' : 'fas fa-plus'}"></i>
                     <span>${escapeHtml(m.name)}</span>
+                    ${picked ? '<span class="ss-disp-pill-x" aria-hidden="true">&times;</span>' : ''}
                 </button>
+            `;
+        }).join('');
+
+        // Mobile Date-First: Start-Week tappable cards (2 columns, zero horizontal scroll)
+        const mobileWeekCardsHtml = weeks.map(wk => {
+            const isPast = wk.start < state.currentMonday;
+            const isTooSoon = !isPast && wk.start < (state.minStartMonday || defaultMinStartMondayISO);
+            const isStart = state.selectedStartMonday === wk.start;
+            const isEnd = Boolean(state.selectedStartMonday) && effectiveEnd === wk.start;
+            const inRange = Boolean(state.selectedStartMonday) && wk.start >= state.selectedStartMonday && wk.start <= effectiveEnd;
+
+            // Check if at least one dispenser (or all selected dispensers) is available in this week
+            const checkIds = state.selectedDispenserIds.length > 0
+                ? state.selectedDispenserIds
+                : state.dispensers.map(m => m.id);
+            const availCount = checkIds.filter(id => !isMachineWeekUnavailable(id, wk.start)).length;
+            const allFull = checkIds.length > 0 && availCount === 0;
+            const canTap = !isPast && !isTooSoon && !allFull;
+
+            const rangeTag = inRange
+                ? (isStart && isEnd ? 'เลือกแล้ว' : isStart ? 'เริ่ม' : isEnd ? 'สิ้นสุด' : 'ในช่วง')
+                : '';
+
+            let statusText = 'ว่าง';
+            let statusCls = 'cap-ok';
+            if (isPast) {
+                statusText = 'ผ่านแล้ว';
+                statusCls = 'cap-muted';
+            } else if (isTooSoon) {
+                statusText = `ล่วงหน้า ${state.advanceBookingDays} วัน`;
+                statusCls = 'cap-muted';
+            } else if (allFull) {
+                statusText = 'เต็ม';
+                statusCls = 'cap-muted';
+            }
+
+            return `
+                <button type="button"
+                    class="ss-mweek-card ${inRange ? 'in-range' : ''} ${(isStart || isEnd) ? 'is-edge' : ''} ${!canTap ? 'is-disabled' : ''}"
+                    data-ss-mobile-start-week="${escapeHtml(wk.start)}"
+                    ${canTap ? '' : 'disabled'}>
+                    <div class="ss-mweek-top">
+                        <span class="ss-mweek-main">จ. ${escapeHtml(formatThaiDate(wk.start, true))}</span>
+                        ${rangeTag ? `<span class="ss-mweek-tag">${rangeTag}</span>` : ''}
+                    </div>
+                    <div class="ss-mweek-sub">– อา. ${escapeHtml(formatThaiDate(wk.end, true))}</div>
+                    <div class="ss-mweek-foot">
+                        <span class="ss-cap-badge ${statusCls}">${escapeHtml(statusText)}</span>
+                    </div>
+                </button>
+            `;
+        }).join('');
+
+        // Mobile Full-Width Kiosk Availability Cards (react live to selected weeks!)
+        const checkWeeksForKiosks = selectedWeeks.length > 0
+            ? selectedWeeks
+            : [{ start: state.minStartMonday || defaultMinStartMondayISO }];
+
+        const mobileKioskCardsHtml = state.dispensers.map(m => {
+            const picked = state.selectedDispenserIds.includes(m.id);
+            const pastEnd = checkWeeksForKiosks.some(wk => isMachineWeekPastEndDate(m.id, wk.start));
+            const fullAny = checkWeeksForKiosks.some(wk => isMachineWeekUnavailable(m.id, wk.start));
+
+            const ownCodes = [];
+            checkWeeksForKiosks.forEach(wk => {
+                myBookingsForMachineWeek(m.id, wk.start).forEach(b => {
+                    if (!ownCodes.includes(b.booking_code)) ownCodes.push(b.booking_code);
+                });
+            });
+
+            const availBadgeHtml = pastEnd
+                ? `<span class="ss-kiosk-avail is-muted">สิ้นสุดบริการ</span>`
+                : fullAny
+                    ? `<span class="ss-kiosk-avail is-muted">เต็ม</span>`
+                    : `<span class="ss-kiosk-avail is-ok">ว่าง</span>`;
+
+            const metaParts = [];
+            if (m.location_type) metaParts.push(m.location_type);
+            if (m.published_end_date) metaParts.push(`เปิดถึง ${formatThaiDate(m.published_end_date, true)}`);
+
+            return `
+                <div class="ss-kiosk-card ${picked ? 'selected' : ''} ${fullAny ? 'is-unavail' : ''}"
+                    role="button" tabindex="0"
+                    data-ss-toggle-disp="${escapeHtml(m.id)}"
+                    aria-pressed="${picked ? 'true' : 'false'}">
+                    <div class="ss-kiosk-card-main">
+                        <div class="ss-kiosk-card-title">${escapeHtml(m.name)}</div>
+                        ${metaParts.length > 0 ? `<div class="ss-kiosk-card-meta">${escapeHtml(metaParts.join(' · '))}</div>` : ''}
+                        ${ownCodes.length > 0 ? `
+                            <div class="ss-kiosk-card-own">
+                                <span class="ss-own-chip" data-ss-jump-code="${escapeHtml(ownCodes[0])}">★ แคมเปญของคุณ (${escapeHtml(ownCodes[0])})</span>
+                            </div>
+                        ` : ''}
+                    </div>
+                    <div class="ss-kiosk-card-right">
+                        ${availBadgeHtml}
+                        <span class="ss-kiosk-toggle-pill ${picked ? 'is-selected' : ''}">
+                            ${picked ? '<i class="fas fa-check"></i> เลือกแล้ว <span class="ss-kiosk-x">&times;</span>' : '<i class="fas fa-plus"></i> เลือก'}
+                        </span>
+                    </div>
+                </div>
             `;
         }).join('');
 
@@ -2811,12 +2920,24 @@
                 ` : ''}
             ` : ''}
 
-            <div class="ss-step-intro">
+            <div class="ss-step-intro ss-desktop-step-intro">
                 <span class="ss-step-kicker">${isEditing ? 'Edit Campaign' : 'Step 1: Campaign Planning'}</span>
                 <h4>${isEditing ? 'แก้ไขรายละเอียดแคมเปญของคุณ' : 'เลือกตู้และช่วงสัปดาห์ที่ต้องการออกอากาศ (จันทร์ – อาทิตย์)'}</h4>
                 <p>${step1IntroDesc}</p>
                 <div class="ss-step-note">* สล็อตโฆษณาจะไม่ถูกจองจนกว่าจะหลักฐานชำระเงินเต็มจำนวนและวีดีโอโฆษณาถูกอัพโหลดแล้วเท่านั้น</div>
             </div>
+
+            ${!isEditingPaid ? `
+            <div class="ss-mobile-notice-bar">
+                <i class="fas fa-info-circle"></i>
+                <span>จองล่วงหน้าอย่างน้อย ${state.advanceBookingDays} วัน • ใบเสนอราคาอายุ ${state.submissionDeadlineDays} วัน (สล็อตจะถูกล็อกหลังแนบสลิปและอัปโหลดวิดีโอครบถ้วน)</span>
+            </div>
+            ` : `
+            <div class="ss-mobile-notice-bar">
+                <i class="fas fa-lock"></i>
+                <span>แคมเปญนี้ชำระเงินแล้ว ตู้และวันออกอากาศถูกล็อคไว้แล้ว แก้ไขได้เฉพาะข้อมูลแคมเปญและผู้ติดต่อ</span>
+            </div>
+            `}
 
             ${isEditingPaid ? `
                 <div class="ss-card-simple ss-locked-schedule-card">
@@ -2829,13 +2950,14 @@
                     <div style="font-size:0.8rem;color:#666;margin-top:0.5rem;">หากต้องการเปลี่ยนวันออกอากาศหรือตู้จุดติดตั้งหลังชำระเงินแล้ว กรุณาติดต่อทีมงาน Bare Minimum</div>
                 </div>
             ` : `
-            <!-- 1A. Dispensers & Slot Count -->
-            <div class="ss-card-simple ss-plan-card">
-                <div class="ss-plan-section-head">
-                    <span class="ss-sec-num">1</span>
-                    <div>
+            <!-- 1A-DESKTOP: Classic 6-Week Matrix Layout (>= 768px) -->
+            <div class="ss-card-simple ss-plan-card ss-desktop-planner">
+                <div class="ss-plan-section-head ss-plan-head-between">
+                    <div style="display:flex;align-items:center;gap:0.65rem;">
+                        <span class="ss-sec-num">1</span>
                         <div class="ss-plan-section-title">เลือกตู้จุดติดตั้ง (ขั้นต่ำ ${state.minDispensers} ตู้)</div>
                     </div>
+                    ${dispValidBadgeHtml}
                 </div>
                 <div class="ss-plan-toolbar">
                     <div class="ss-disp-row">
@@ -2851,7 +2973,6 @@
                     <span class="ss-sec-num">2</span>
                     <div>
                         <div class="ss-plan-section-title">เลือกระยะเวลาแคมเปญ (จันทร์ – อาทิตย์)</div>
-                        <div class="ss-plan-section-sub">แตะสัปดาห์เริ่มต้น และแตะสัปดาห์สิ้นสุด</div>
                     </div>
                 </div>
 
@@ -2864,7 +2985,6 @@
                     </div>
                 </div>
 
-                <!-- 6-Week Matrix Table (Same content on Desktop & scaled Mobile) -->
                 <div class="ss-calendar-scroll">
                     <table class="ss-simple-table">
                         <thead>
@@ -2884,12 +3004,75 @@
                             <strong>ช่วงที่เลือก:</strong> จ. ${escapeHtml(formatThaiDate(selectedWeeks[0].start, true))} – อา. ${escapeHtml(formatThaiDate(selectedWeeks[selectedWeeks.length - 1].end, true))}
                             (<strong>${fin.weeksCount} สัปดาห์</strong> × <strong>${fin.dispCount} ตู้</strong> × <strong>${fin.slots} สล็อต</strong>)
                         </div>
-                        <button type="button" class="ss-clear-link" id="ss-clear-weeks">ล้างวันที่</button>
+                        <button type="button" class="ss-clear-link" data-ss-clear-weeks>ล้างวันที่</button>
                     </div>
                 ` : `
                     <div class="ss-picked-hint">แตะเลือกอย่างน้อย 1 สัปดาห์ด้านบนเพื่อคำนวณราคา</div>
                 `}
                 ${capIssues.length > 0 ? `<div class="ss-inline-error">⚠️ สล็อตไม่พอ: ${escapeHtml(capIssues.join(' | '))}</div>` : ''}
+            </div>
+
+            <!-- 1A-MOBILE: Date-First / Card-Based Selector (< 768px) -->
+            <div class="ss-mobile-planner">
+                <div class="ss-card-simple ss-mcard">
+                    <div class="ss-plan-section-head">
+                        <span class="ss-sec-num">1</span>
+                        <div>
+                            <div class="ss-plan-section-title">เลือกสัปดาห์เริ่ม &amp; ระยะเวลา (จ.–อา.)</div>
+                            <div class="ss-mcard-sub">แตะเลือกสัปดาห์เริ่มต้น แล้วปรับจำนวนสัปดาห์ได้ด้านล่าง</div>
+                        </div>
+                    </div>
+
+                    <div class="ss-mweek-nav">
+                        <button type="button" class="ss-btn-ghost" data-ss-shift-weeks="-4">‹ ก่อนหน้า</button>
+                        <button type="button" class="ss-btn-ghost" data-ss-shift-weeks="0">สัปดาห์แรกที่จองได้</button>
+                        <button type="button" class="ss-btn-ghost" data-ss-shift-weeks="4">ถัดไป ›</button>
+                    </div>
+
+                    <div class="ss-mweek-grid">
+                        ${mobileWeekCardsHtml}
+                    </div>
+
+                    <div class="ss-duration-bar">
+                        <div class="ss-duration-label">
+                            <strong>จำนวนสัปดาห์</strong>
+                            <span>${selectedWeeks.length > 0 ? `จ. ${escapeHtml(formatThaiDate(selectedWeeks[0].start, true))} – อา. ${escapeHtml(formatThaiDate(selectedWeeks[selectedWeeks.length - 1].end, true))}` : 'เลือกสัปดาห์เริ่มด้านบนก่อน'}</span>
+                        </div>
+                        <div class="ss-duration-controls">
+                            <button type="button" class="ss-dur-btn" id="ss-dur-minus" aria-label="ลดจำนวนสัปดาห์" ${selectedWeeks.length <= 1 ? 'disabled' : ''}>−</button>
+                            <span class="ss-dur-val">${selectedWeeks.length > 0 ? `${currentDurationWeeks} สัปดาห์` : '0 สัปดาห์'}</span>
+                            <button type="button" class="ss-dur-btn" id="ss-dur-plus" aria-label="เพิ่มจำนวนสัปดาห์" ${currentDurationWeeks >= 12 ? 'disabled' : ''}>+</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="ss-card-simple ss-mcard" style="margin-top: 0.75rem;">
+                    <div class="ss-plan-section-head ss-plan-head-between">
+                        <div style="display:flex;align-items:center;gap:0.55rem;">
+                            <span class="ss-sec-num">2</span>
+                            <div class="ss-plan-section-title">เลือกตู้จุดติดตั้ง (ขั้นต่ำ ${state.minDispensers} ตู้)</div>
+                        </div>
+                        ${dispValidBadgeHtml}
+                    </div>
+
+                    <div class="ss-kiosk-card-list">
+                        ${mobileKioskCardsHtml || '<span class="ss-muted">ยังไม่มีตู้เปิดให้บริการ</span>'}
+                    </div>
+
+                    ${selectedWeeks.length > 0 ? `
+                        <div class="ss-picked-banner">
+                            <div>
+                                <i class="fas fa-check-circle"></i>
+                                <strong>ช่วงที่เลือก:</strong> จ. ${escapeHtml(formatThaiDate(selectedWeeks[0].start, true))} – อา. ${escapeHtml(formatThaiDate(selectedWeeks[selectedWeeks.length - 1].end, true))}
+                                (<strong>${fin.weeksCount} สัปดาห์</strong> × <strong>${fin.dispCount} ตู้</strong> × <strong>${fin.slots} สล็อต</strong>)
+                            </div>
+                            <button type="button" class="ss-clear-link" data-ss-clear-weeks>ล้างวันที่</button>
+                        </div>
+                    ` : `
+                        <div class="ss-picked-hint">แตะเลือกสัปดาห์เริ่มต้นด้านบนเพื่อคำนวณราคา</div>
+                    `}
+                    ${capIssues.length > 0 ? `<div class="ss-inline-error">⚠️ ${escapeHtml(capIssues.join(' | '))}</div>` : ''}
+                </div>
             </div>
             `}
 
@@ -2904,7 +3087,7 @@
 
                 <div style="margin-bottom: 1rem;">
                     <span class="ss-mini-label" style="display:block;margin-bottom:0.45rem;">เลือกประเภทผู้ซื้อ * ${isEditingPaid ? '<small style="color:#666;font-weight:500;">(ล็อคหลังชำระเงิน)</small>' : ''}</span>
-                    <div class="ss-pay-type-pills" style="margin-bottom: 0;">
+                    <div class="ss-pay-type-pills ss-segmented-control" style="margin-bottom: 0;">
                         <button type="button" class="ss-type-pill ${!state.showCorporateFields ? 'active' : ''}" data-ss-cust-type="individual" ${isEditingPaid ? 'disabled' : ''}>
                             บุคคลธรรมดา
                         </button>
@@ -2926,14 +3109,14 @@
                 </div>
 
                 ${state.showCorporateFields ? `
-                    <div class="ss-form-grid">
+                    <div class="ss-form-grid ss-corp-expand">
                         <div class="ss-field">
                             <label>ชื่อบริษัท (ตามหนังสือรับรอง) *</label>
                             <input type="text" class="ss-input" data-ss-field="company_name" placeholder="เช่น บริษัท เอบีซี จำกัด" value="${escapeHtml(f.company_name)}">
                         </div>
                         <div class="ss-field">
                             <label>เลขประจำตัวผู้เสียภาษี 13 หลัก *</label>
-                            <input type="text" class="ss-input" data-ss-field="tax_id" placeholder="01055XXXXXXXX" value="${escapeHtml(f.tax_id)}">
+                            <input type="text" inputmode="numeric" class="ss-input" data-ss-field="tax_id" placeholder="01055XXXXXXXX" value="${escapeHtml(f.tax_id)}">
                         </div>
                         <div class="ss-field">
                             <label>สาขา</label>
@@ -2949,14 +3132,14 @@
                         </div>
                         <div class="ss-field">
                             <label>เบอร์โทรศัพท์ *</label>
-                            <input type="tel" class="ss-input" data-ss-field="contact_phone" placeholder="08X-XXX-XXXX" value="${escapeHtml(f.contact_phone)}">
+                            <input type="tel" inputmode="tel" autocomplete="tel" class="ss-input" data-ss-field="contact_phone" placeholder="08X-XXX-XXXX" value="${escapeHtml(f.contact_phone)}">
                         </div>
                         <div class="ss-field">
                             <label>อีเมล * <small>(รับรายงานผล &amp; Link เพื่อเปิดดูแคมเปญภายหลัง)</small></label>
-                            <input type="email" class="ss-input" data-ss-field="contact_email" placeholder="marketing@company.com" value="${escapeHtml(f.contact_email)}">
+                            <input type="email" inputmode="email" autocomplete="email" class="ss-input" data-ss-field="contact_email" placeholder="marketing@company.com" value="${escapeHtml(f.contact_email)}">
                         </div>
                     </div>
-                    <div style="margin-top:0.75rem;font-size:0.8rem;color:#9f4c40;font-weight:600;background:#faf0ee;padding:0.6rem 0.85rem;border-radius:10px;">
+                    <div style="margin-top:0.75rem;font-size:0.84rem;color:#9f4c40;font-weight:600;background:#faf0ee;padding:0.6rem 0.85rem;border-radius:10px;">
                         <i class="fas fa-info-circle"></i> นิติบุคคลต้องหักภาษี ณ ที่จ่ายค่าโฆษณา ${fin.whtRate}% และแนบหนังสือรับรอง 50 ทวิ ในขั้นตอนชำระเงิน
                     </div>
                 ` : `
@@ -2967,14 +3150,20 @@
                         </div>
                         <div class="ss-field">
                             <label>เบอร์โทรศัพท์ *</label>
-                            <input type="tel" class="ss-input" data-ss-field="contact_phone" placeholder="08X-XXX-XXXX" value="${escapeHtml(f.contact_phone)}">
+                            <input type="tel" inputmode="tel" autocomplete="tel" class="ss-input" data-ss-field="contact_phone" placeholder="08X-XXX-XXXX" value="${escapeHtml(f.contact_phone)}">
                         </div>
                         <div class="ss-field ss-field-full">
                             <label>อีเมล * <small>(ใช้รับรายงานผล &amp; Link เพื่อเปิดดูแคมเปญภายหลัง)</small></label>
-                            <input type="email" class="ss-input" data-ss-field="contact_email" placeholder="you@email.com" value="${escapeHtml(f.contact_email)}">
+                            <input type="email" inputmode="email" autocomplete="email" class="ss-input" data-ss-field="contact_email" placeholder="you@email.com" value="${escapeHtml(f.contact_email)}">
                         </div>
                     </div>
                 `}
+            </div>
+
+            <div class="ss-mobile-inline-contact">
+                <button type="button" class="ss-direct-contact-link" data-ss-open-contact>
+                    <i class="fas fa-headset"></i> ต้องการปรึกษาทีมงานโดยตรง?
+                </button>
             </div>
 
             <!-- 1C. Clear Price Summary & Primary CTA (Full Payment Only) -->
@@ -3503,6 +3692,13 @@
     }
 
     // ---- Master Render & Stepper State ----
+    const MOBILE_STEP_TITLES = {
+        1: 'Step 1/4: เลือกตู้ & สัปดาห์',
+        2: 'Step 2/4: ชำระเงิน & แนบหลักฐาน',
+        3: 'Step 3/4: อัปโหลดวิดีโอ 15 วิ',
+        4: 'Step 4/4: สถานะแคมเปญ'
+    };
+
     function updateStepperUI() {
         const stepper = document.getElementById('ss-five-stepper');
         if (!stepper) return;
@@ -3524,6 +3720,14 @@
                 circle.innerHTML = stepDone[n] ? '<i class="fas fa-check"></i>' : String(n);
             }
         });
+
+        // Update mobile connecting progress line & active step caption
+        const pct = Math.max(0, Math.min(100, ((state.currentStep - 1) / 3) * 100));
+        stepper.style.setProperty('--ss-progress', `${pct}%`);
+        const mobileCaption = document.getElementById('ss-mobile-step-caption');
+        if (mobileCaption) {
+            mobileCaption.textContent = MOBILE_STEP_TITLES[state.currentStep] || MOBILE_STEP_TITLES[1];
+        }
     }
 
     let lastRenderedStep = null;
@@ -3535,6 +3739,14 @@
         renderMyDrawer();
         updateStepperUI();
 
+        // Mobile-only unpinned title header that scrolls naturally with the content
+        const mobileHeroHtml = `
+            <div class="ss-mobile-scroll-header">
+                <h3>เริ่มแคมเปญกับ Bare Minimum ใน 4 ขั้นตอน</h3>
+                <p>เช็คสล็อตว่าง · จองช่วงเวลา · ชำระเงิน · อัปโหลดวิดีโอ 15 วิ · ติดตามสถานะได้เองในที่เดียว</p>
+            </div>
+        `;
+
         let alertsHtml = '';
         if (state.errorMsg) {
             alertsHtml += `<div class="ss-alert ss-alert-error"><i class="fas fa-exclamation-circle"></i> <span>${escapeHtml(state.errorMsg)}</span></div>`;
@@ -3544,7 +3756,7 @@
         }
 
         if (state.loading) {
-            body.innerHTML = `${alertsHtml}<div class="ss-loading-state"><i class="fas fa-spinner fa-spin"></i> กำลังโหลดตารางสล็อตว่าง...</div>`;
+            body.innerHTML = `${mobileHeroHtml}${alertsHtml}<div class="ss-loading-state"><i class="fas fa-spinner fa-spin"></i> กำลังโหลดตารางสล็อตว่าง...</div>`;
             return;
         }
 
@@ -3554,7 +3766,7 @@
         else if (state.currentStep === 3) html = renderStep3();
         else html = renderStep4();
 
-        body.innerHTML = alertsHtml + html;
+        body.innerHTML = mobileHeroHtml + alertsHtml + html;
         if (lastRenderedStep !== state.currentStep) {
             body.scrollTop = 0;
             lastRenderedStep = state.currentStep;
@@ -3586,7 +3798,7 @@
 
         // Step 1 events
         body.querySelectorAll('[data-ss-toggle-disp]').forEach(btn => {
-            btn.addEventListener('click', () => {
+            const toggleFn = () => {
                 const id = btn.getAttribute('data-ss-toggle-disp');
                 if (state.selectedDispenserIds.includes(id)) {
                     state.selectedDispenserIds = state.selectedDispenserIds.filter(x => x !== id);
@@ -3594,7 +3806,16 @@
                     state.selectedDispenserIds = [...state.selectedDispenserIds, id];
                 }
                 render();
-            });
+            };
+            btn.addEventListener('click', toggleFn);
+            if (btn.tagName !== 'BUTTON') {
+                btn.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        toggleFn();
+                    }
+                });
+            }
         });
 
         body.querySelectorAll('[data-ss-shift-weeks]').forEach(btn => {
@@ -3631,8 +3852,57 @@
             });
         });
 
-        const clearWks = body.querySelector('#ss-clear-weeks');
-        if (clearWks) clearWks.addEventListener('click', () => { state.selectedStartMonday = ''; state.selectedEndMonday = ''; render(); });
+        // Mobile Date-First Start-Week Picker + Duration Stepper
+        body.querySelectorAll('[data-ss-mobile-start-week]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const wk = btn.getAttribute('data-ss-mobile-start-week');
+                if (!wk) return;
+                const curWeeks = getSelectedWeeksList().length || 1;
+                state.selectedStartMonday = wk;
+                state.selectedEndMonday = toISO(addDays(parseISO(wk), (curWeeks - 1) * 7));
+                render();
+            });
+        });
+
+        const durMinus = body.querySelector('#ss-dur-minus');
+        if (durMinus) {
+            durMinus.addEventListener('click', () => {
+                if (!state.selectedStartMonday) return;
+                const curWeeks = getSelectedWeeksList().length || 1;
+                const nextWeeks = Math.max(1, curWeeks - 1);
+                state.selectedEndMonday = toISO(addDays(parseISO(state.selectedStartMonday), (nextWeeks - 1) * 7));
+                render();
+            });
+        }
+
+        const durPlus = body.querySelector('#ss-dur-plus');
+        if (durPlus) {
+            durPlus.addEventListener('click', () => {
+                if (!state.selectedStartMonday) {
+                    const firstStart = state.minStartMonday || defaultMinStartMondayISO;
+                    state.selectedStartMonday = firstStart;
+                    state.selectedEndMonday = firstStart;
+                    render();
+                    return;
+                }
+                const curWeeks = getSelectedWeeksList().length || 1;
+                const nextWeeks = Math.min(12, curWeeks + 1);
+                state.selectedEndMonday = toISO(addDays(parseISO(state.selectedStartMonday), (nextWeeks - 1) * 7));
+                render();
+            });
+        }
+
+        body.querySelectorAll('[data-ss-clear-weeks], #ss-clear-weeks').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.selectedStartMonday = '';
+                state.selectedEndMonday = '';
+                render();
+            });
+        });
+
+        body.querySelectorAll('[data-ss-open-contact]').forEach(btn => {
+            btn.addEventListener('click', openDirectContactModal);
+        });
 
         body.querySelectorAll('[data-ss-field]').forEach(inp => {
             inp.addEventListener('input', e => { state.form[inp.getAttribute('data-ss-field')] = e.target.value; });
@@ -3883,42 +4153,12 @@
         }
     }
 
-    let lastLayoutWidth = 0;
-
-    function fitSelfServiceModal(force = false) {
-        const modal = document.getElementById('modal-self-service');
-        if (!modal) return;
-        const content = modal.querySelector('.ss-modal-content');
-        if (!content) return;
-
-        const winW = window.innerWidth;
-        // Ignore virtual-keyboard height-only resizes so the popup stays 100% identical
-        // in size and position whether the mobile keypad is open or closed.
-        if (!force && lastLayoutWidth > 0 && Math.abs(winW - lastLayoutWidth) <= 2) {
-            return;
-        }
-        lastLayoutWidth = winW;
-
-        const winH = Math.max(window.innerHeight, document.documentElement.clientHeight || 0);
-        const HALF_DESKTOP_W = 660;
-        const HALF_DESKTOP_H = 1020;
-
-        if (winW < 780) {
-            const availW = Math.max(240, winW - 16);
-            const availH = Math.max(240, winH - 24);
-            const scale = Math.min(1, availW / HALF_DESKTOP_W, availH / HALF_DESKTOP_H);
-
-            content.classList.add('is-desktop-scaled');
-            content.style.setProperty('--ss-scale', String(scale));
-            content.style.setProperty('--ss-scaled-h', `${HALF_DESKTOP_H}px`);
-            modal.style.top = '0px';
-            modal.style.height = `${Math.round(winH)}px`;
-        } else {
-            content.classList.remove('is-desktop-scaled');
-            content.style.removeProperty('--ss-scale');
-            content.style.removeProperty('--ss-scaled-h');
-            modal.style.top = '';
-            modal.style.height = '';
+    function openDirectContactModal() {
+        closeModal();
+        const contactModal = document.getElementById('modal-partner');
+        if (contactModal) {
+            contactModal.classList.add('active');
+            document.body.style.overflow = 'hidden';
         }
     }
 
@@ -3930,7 +4170,6 @@
         state.successMsg = '';
         state.showMyDrawer = false;
         lockBodyScrollForModal();
-        fitSelfServiceModal(true);
         modal.classList.add('active');
         loadAvailabilityAndMyBookings();
     }
@@ -3940,8 +4179,6 @@
         if (!modal) return;
         state.isOpen = false;
         modal.classList.remove('active');
-        modal.style.top = '';
-        modal.style.height = '';
         unlockBodyScrollForModal();
     }
 
@@ -3990,19 +4227,11 @@
 
         const directBtn = document.getElementById('ss-open-direct-contact');
         if (directBtn) {
-            directBtn.addEventListener('click', () => {
-                closeModal();
-                const contactModal = document.getElementById('modal-partner');
-                if (contactModal) {
-                    contactModal.classList.add('active');
-                    document.body.style.overflow = 'hidden';
-                }
-            });
+            directBtn.addEventListener('click', openDirectContactModal);
         }
-
-        window.addEventListener('resize', () => fitSelfServiceModal(false));
-        window.addEventListener('orientationchange', () => setTimeout(() => fitSelfServiceModal(true), 200));
-        fitSelfServiceModal(true);
+        modal.querySelectorAll('[data-ss-open-contact]').forEach(btn => {
+            btn.addEventListener('click', openDirectContactModal);
+        });
 
         // Auto-open campaign if user arrived via 1-Click Magic Link (?code=...&token=...)
         const params = new URLSearchParams(window.location.search);
