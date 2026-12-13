@@ -2042,9 +2042,13 @@ td{padding:11px 12px;border-bottom:1px solid #e5e7eb;vertical-align:top}.num{tex
                     ? 'เกินกำหนดส่งหลักฐานการชำระเงินและวิดีโอภายใน 7 วัน (หรือเลยกำหนด 7 วันก่อนวันเริ่มแคมเปญ) — ใบเสนอราคานี้ถูกยกเลิกอัตโนมัติแล้ว'
                     : b.cancel_reason === 'slot_full'
                         ? 'สล็อตในช่วงเวลาที่เลือกเต็มแล้วจากการจองของลูกค้ารายอื่น'
-                        : 'แคมเปญนี้ถูกยกเลิกแล้ว'}
+                        : b.cancel_reason === 'admin_cancelled'
+                            ? 'แคมเปญนี้ถูกยกเลิกโดยทีมงาน Bare Minimum'
+                            : 'แคมเปญนี้ถูกยกเลิกแล้ว'}
                     </h4>
-                    <p>สล็อตที่เลือกไว้ก่อนหน้าถูกยกเลิกออกจากระบบแล้ว กรุณาจองสล็อตใหม่เพื่อเริ่มแคมเปญ</p>
+                    <p>${b.cancel_reason === 'admin_cancelled'
+                    ? 'กรุณาติดต่อทีมงานที่ <a href="mailto:hello@bareminimum.co.th" style="color:#991b1b;font-weight:700;">hello@bareminimum.co.th</a> เพื่อสอบถามข้อมูลเพิ่มเติม หรือสามารถจองสล็อตใหม่ด้านล่างได้ทันที'
+                    : 'สล็อตที่เลือกไว้ก่อนหน้าถูกยกเลิกออกจากระบบแล้ว กรุณาจองสล็อตใหม่เพื่อเริ่มแคมเปญ'}</p>
                     <div class="ss-guard-actions">
                         <button type="button" class="btn btn-primary btn-sm" id="ss-rebook-cancelled-btn">
                             <i class="fas fa-calendar-plus"></i> จองสล็อตใหม่ (Step 1)
