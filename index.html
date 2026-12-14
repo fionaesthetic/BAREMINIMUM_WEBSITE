@@ -31,7 +31,7 @@
 
     <!-- Custom CSS -->
     <link rel="stylesheet" href="style.css?v=6.7">
-    <link rel="stylesheet" href="home.css?v=2.2">
+    <link rel="stylesheet" href="home.css?v=3.0">
 </head>
 
 <body>
@@ -81,10 +81,10 @@
     <main>
 
         <!-- ============================================================
-             1. HERO -> LIVE IMPACT & ACTIONS (2-SCREEN SCROLL TRANSITION)
+             1. HERO -> LIVE IMPACT -> OUR MISSION (3-SCREEN SCROLL TRANSITION)
              ============================================================ -->
         <section id="about" class="home-hero-stage" aria-label="Bare Minimum Media Hero">
-            <div class="home-hero-sticky">
+            <div class="home-hero-sticky" id="home-hero-sticky">
                 <!-- Stage 1: Hero Headline & Subheadline -->
                 <div class="home-hero-panel home-hero-panel-intro" id="hero-panel-intro">
                     <div class="container home-hero-container">
@@ -155,48 +155,46 @@
                         </div>
                     </div>
                 </div>
-            </div>
-        </section>
 
-        <!-- ============================================================
-             2. OUR MISSION & CONCEPT
-             ============================================================ -->
-        <section id="mission" class="home-mission-section">
-            <div class="container">
-                <div class="home-mission-grid reveal-mission" data-reveal>
-                    <div class="home-mission-visual">
-                        <div class="home-mission-image-card">
-                            <img src="assets/dispenser-real-screen.jpg"
-                                alt="ตู้จ่ายผ้าอนามัยอัจฉริยะหน้าจอ 32 นิ้ว Bare Minimum Media มหาวิทยาลัยศรีนครินทรวิโรฒ"
-                                class="home-mission-img"
-                                onerror="this.onerror=null;this.src='assets/dispenser-mockup.png';">
-                            <div class="home-mission-caption">
-                                <span>📍 มหาวิทยาลัยศรีนครินทรวิโรฒ</span>
+                <!-- Stage 3: Our Mission & Concept -->
+                <div class="home-hero-panel home-hero-panel-mission" id="mission" aria-label="Our Mission & Concept">
+                    <div class="container">
+                        <div class="home-mission-grid">
+                            <div class="home-mission-visual">
+                                <div class="home-mission-image-card">
+                                    <img src="assets/dispenser-real-screen.jpg"
+                                        alt="ตู้จ่ายผ้าอนามัยอัจฉริยะหน้าจอ 32 นิ้ว Bare Minimum Media มหาวิทยาลัยศรีนครินทรวิโรฒ"
+                                        class="home-mission-img"
+                                        onerror="this.onerror=null;this.src='assets/dispenser-mockup.png';">
+                                    <div class="home-mission-caption">
+                                        <span>📍 มหาวิทยาลัยศรีนครินทรวิโรฒ</span>
+                                    </div>
+                                </div>
                             </div>
-                        </div>
-                    </div>
 
-                    <div class="home-mission-content">
-                        <span class="section-badge">Our Mission &amp; Concept</span>
-                        <h2 class="home-section-title">ทำไมต้อง Bare Minimum?</h2>
+                            <div class="home-mission-content">
+                                <span class="section-badge">Our Mission &amp; Concept</span>
+                                <h2 class="home-section-title">ทำไมต้อง Bare Minimum?</h2>
 
-                        <div class="home-mission-body">
-                            <p>
-                                ในห้องน้ำสาธารณะ เราคุ้นเคยกับการมีกระดาษทิชชู่และสบู่ล้างมือให้บริการฟรีในฐานะสิ่งจำเป็นพื้นฐาน
-                                แต่ <strong>“ผ้าอนามัย”</strong> ซึ่งเป็นสิ่งจำเป็นในชีวิตประจำวันของผู้หญิงกลับยังเข้าถึงได้ยากในยามฉุกเฉิน
-                            </p>
-                            <p>
-                                ในขณะเดียวกัน โลกของสื่อโฆษณานอกบ้าน (OOH) แบบเดิมมักเผชิญกับปัญหา
-                                <strong>“โฆษณาที่ผู้คนมองผ่าน”</strong> และถูกมองว่าเป็นสิ่งรบกวนสายตา
-                            </p>
-                            <div class="home-mission-highlight">
-                                <p>
-                                    <strong>Bare Minimum Media</strong> จึงพลิกโฉมงบโฆษณาเหล่านี้ให้กลายเป็นพื้นที่แห่งการเข้าถึง
-                                    ด้วยการติดตั้งตู้จ่ายผ้าอนามัยอัจฉริยะหน้าจอ 32 นิ้วบริเวณห้องน้ำสาธารณะของมหาวิทยาลัย อาคารสำนักงาน และพื้นที่สาธารณะ
-                                    โดยให้แบรนด์ร่วมสนับสนุนค่าใช้จ่ายผ้าอนามัยผ่านพื้นที่สื่อบนหน้าจอ
-                                    เปลี่ยนโฆษณาที่คนเคยมองข้ามให้กลายเป็นผ้าอนามัยฟรีที่ผู้หญิงทุกคนเข้าถึงได้
-                                    <strong>โดยไม่มีค่าใช้จ่าย</strong>
-                                </p>
+                                <div class="home-mission-body">
+                                    <p>
+                                        ในห้องน้ำสาธารณะ เราคุ้นเคยกับการมีกระดาษทิชชู่และสบู่ล้างมือให้บริการฟรีในฐานะสิ่งจำเป็นพื้นฐาน
+                                        แต่ <strong>“ผ้าอนามัย”</strong> ซึ่งเป็นสิ่งจำเป็นในชีวิตประจำวันของผู้หญิงกลับยังเข้าถึงได้ยากในยามฉุกเฉิน
+                                    </p>
+                                    <p>
+                                        ในขณะเดียวกัน โลกของสื่อโฆษณานอกบ้าน (OOH) แบบเดิมมักเผชิญกับปัญหา
+                                        <strong>“โฆษณาที่ผู้คนมองผ่าน”</strong> และถูกมองว่าเป็นสิ่งรบกวนสายตา
+                                    </p>
+                                    <div class="home-mission-highlight">
+                                        <p>
+                                            <strong>Bare Minimum Media</strong> จึงพลิกโฉมงบโฆษณาเหล่านี้ให้กลายเป็นพื้นที่แห่งการเข้าถึง
+                                            ด้วยการติดตั้งตู้จ่ายผ้าอนามัยอัจฉริยะหน้าจอ 32 นิ้วบริเวณห้องน้ำสาธารณะของมหาวิทยาลัย อาคารสำนักงาน และพื้นที่สาธารณะ
+                                            โดยให้แบรนด์ร่วมสนับสนุนค่าใช้จ่ายผ้าอนามัยผ่านพื้นที่สื่อบนหน้าจอ
+                                            เปลี่ยนโฆษณาที่คนเคยมองข้ามให้กลายเป็นผ้าอนามัยฟรีที่ผู้หญิงทุกคนเข้าถึงได้
+                                            <strong>โดยไม่มีค่าใช้จ่าย</strong>
+                                        </p>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -366,7 +364,31 @@
         </section>
 
         <!-- ============================================================
-             5. FOUNDER'S NOTE & ADVERTISE WITH US CTA
+             5. VOICES ONLINE (2-ROW OPPOSITE HORIZONTAL MARQUEE)
+             ============================================================ -->
+        <section id="community-voices" class="home-voices-section" aria-labelledby="voices-section-title">
+            <div class="container">
+                <div class="voices-section-head reveal-voices-head" data-reveal>
+                    <span class="section-badge">Community Voices</span>
+                    <h2 id="voices-section-title" class="home-section-title">เสียงตอบรับจากโลกออนไลน์</h2>
+                    <p class="section-subtitle">
+                        ความคิดเห็นจริงจากผู้ใช้งานและผู้ติดตามที่พูดถึง Bare Minimum บนโซเชียลมีเดีย
+                    </p>
+                </div>
+            </div>
+
+            <div class="voices-marquee-wrap reveal-voices" data-reveal aria-label="ความคิดเห็นจากผู้ใช้งานออนไลน์">
+                <div class="voices-marquee-row">
+                    <div class="voices-marquee-track voices-track-left" id="voices-track-row-1"></div>
+                </div>
+                <div class="voices-marquee-row">
+                    <div class="voices-marquee-track voices-track-right" id="voices-track-row-2"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================
+             6. FOUNDER'S NOTE & ADVERTISE WITH US CTA
              ============================================================ -->
         <section id="founder-note" class="home-founder-section">
             <div class="container">
@@ -401,6 +423,44 @@
                         <i class="fas fa-bullhorn"></i>
                         <span>Advertise With Us</span>
                         <i class="fas fa-arrow-right home-btn-arrow"></i>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================================================
+             7. IN THE PRESS (FEATURED HORIZONTAL CAROUSEL)
+             ============================================================ -->
+        <section id="press" class="home-press-section" aria-labelledby="press-section-title">
+            <div class="container">
+                <div class="press-section-head reveal-press-head" data-reveal>
+                    <span class="section-badge">In the Press</span>
+                    <h2 id="press-section-title" class="home-section-title">เสียงตอบรับจากสื่อ</h2>
+                </div>
+
+                <div class="press-carousel-shell reveal-press" data-reveal>
+                    <div class="press-carousel-frame" id="press-carousel-frame">
+                        <button type="button" class="press-carousel-btn press-carousel-prev" id="press-nav-prev"
+                            aria-label="บทความก่อนหน้า">
+                            <i class="fas fa-chevron-left" aria-hidden="true"></i>
+                        </button>
+
+                        <div class="press-carousel-track" id="press-shelf-track" role="region"
+                            aria-label="บทความและข่าวจากสื่อ"></div>
+
+                        <button type="button" class="press-carousel-btn press-carousel-next" id="press-nav-next"
+                            aria-label="บทความถัดไป">
+                            <i class="fas fa-chevron-right" aria-hidden="true"></i>
+                        </button>
+                    </div>
+
+                    <div class="press-carousel-dots" id="press-carousel-dots" aria-label="เลือกบทความ" hidden></div>
+                </div>
+
+                <div class="press-inquiry-note" data-reveal>
+                    <span>สนใจสัมภาษณ์หรือนำเสนอเรื่องราวของ Bare Minimum?</span>
+                    <a href="mailto:hello@bareminimum.co.th" class="press-inquiry-link">
+                        ติดต่อทีมงาน <i class="fas fa-arrow-right" aria-hidden="true"></i>
                     </a>
                 </div>
             </div>
@@ -481,7 +541,7 @@
     </div>
 
     <!-- Custom JS -->
-    <script src="script.js?v=5.6"></script>
+    <script src="script.js?v=6.3"></script>
 </body>
 
 </html>

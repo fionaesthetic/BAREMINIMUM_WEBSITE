@@ -732,11 +732,13 @@ async function initImpactCounter() {
     }
 }
 
-// 10b. Two-Screen Hero -> Live Impact & Actions Scroll Transition
+// 10b. Three-Screen Hero -> Live Impact -> Our Mission Scroll Transition
 function initHeroStageTransition() {
     const stage = document.getElementById('about');
+    const sticky = document.getElementById('home-hero-sticky') || (stage ? stage.querySelector('.home-hero-sticky') : null);
     const introPanel = document.getElementById('hero-panel-intro');
     const impactPanel = document.getElementById('hero-panel-impact');
+    const missionPanel = document.getElementById('mission');
     const scrollCue = document.getElementById('hero-scroll-cue');
 
     if (!stage || !introPanel || !impactPanel) return;
@@ -751,6 +753,33 @@ function initHeroStageTransition() {
     const smoothstep = (t) => t * t * (3 - 2 * t);
 
     let rafId = null;
+    let isThreeStage = false;
+
+    function syncStageLayout() {
+        if (!missionPanel || !sticky) {
+            isThreeStage = false;
+            stage.classList.add('is-two-stage');
+            return;
+        }
+
+        // Use full 3-screen sticky transition on desktop viewports where Mission fits cleanly
+        const canFitThreeStage = window.innerWidth > 992 && window.innerHeight >= 640;
+        isThreeStage = canFitThreeStage;
+
+        if (canFitThreeStage) {
+            stage.classList.remove('is-two-stage');
+            missionPanel.classList.remove('is-flow-mission');
+            if (missionPanel.parentElement !== sticky) {
+                sticky.appendChild(missionPanel);
+            }
+        } else {
+            stage.classList.add('is-two-stage');
+            missionPanel.classList.add('is-flow-mission');
+            if (missionPanel.parentElement === sticky) {
+                stage.insertAdjacentElement('afterend', missionPanel);
+            }
+        }
+    }
 
     function updateStage() {
         rafId = null;
@@ -759,27 +788,79 @@ function initHeroStageTransition() {
         const scrolled = -rect.top;
         const p = clamp(scrolled / maxScroll, 0, 1);
 
-        // Panel 1 (Hero Headline & Subheadline): dissolves upward on p in [0.04, 0.42]
-        const tOut = smoothstep(clamp((p - 0.04) / 0.38, 0, 1));
-        introPanel.style.opacity = String(1 - tOut);
-        introPanel.style.transform = `translate3d(0, ${(-42 * tOut).toFixed(1)}px, 0) scale(${(1 - 0.05 * tOut).toFixed(4)})`;
-        introPanel.style.pointerEvents = tOut > 0.5 ? 'none' : 'auto';
+        if (isThreeStage && missionPanel) {
+            // Stage 1 -> Stage 2:
+            // Panel 1 (Hero Intro) dissolves upward on p in [0.03, 0.23]
+            const t1Out = smoothstep(clamp((p - 0.03) / 0.20, 0, 1));
+            introPanel.style.opacity = String(1 - t1Out);
+            introPanel.style.transform = `translate3d(0, ${(-42 * t1Out).toFixed(1)}px, 0) scale(${(1 - 0.05 * t1Out).toFixed(4)})`;
+            introPanel.style.pointerEvents = t1Out > 0.5 ? 'none' : 'auto';
+
+            if (scrollCue) {
+                const cueOpacity = 1 - clamp(p / 0.10, 0, 1);
+                scrollCue.style.opacity = String(cueOpacity);
+                scrollCue.style.pointerEvents = cueOpacity > 0.1 ? 'auto' : 'none';
+            }
+
+            // Panel 2 (Live Impact & CTAs): glides into center on [0.19, 0.40], holds [0.40, 0.52],
+            // then dissolves upward with the exact same transition on [0.52, 0.72]
+            const t2In = smoothstep(clamp((p - 0.19) / 0.21, 0, 1));
+            const t2Out = smoothstep(clamp((p - 0.52) / 0.20, 0, 1));
+            const p2Opacity = t2In * (1 - t2Out);
+            const p2Y = 44 * (1 - t2In) - 42 * t2Out;
+            const p2Scale = 0.96 + 0.04 * t2In - 0.05 * t2Out;
+
+            impactPanel.style.opacity = String(p2Opacity);
+            impactPanel.style.transform = `translate3d(0, ${p2Y.toFixed(1)}px, 0) scale(${p2Scale.toFixed(4)})`;
+            impactPanel.style.pointerEvents = p2Opacity > 0.35 ? 'auto' : 'none';
+
+            if (t2In > 0.25) {
+                triggerImpactCounterRoll();
+            }
+
+            // Stage 2 -> Stage 3:
+            // Panel 3 (Our Mission & Concept) glides into center with the exact same transition on [0.68, 0.89]
+            const t3In = smoothstep(clamp((p - 0.68) / 0.21, 0, 1));
+            missionPanel.style.opacity = String(t3In);
+            missionPanel.style.transform = `translate3d(0, ${(44 * (1 - t3In)).toFixed(1)}px, 0) scale(${(0.96 + 0.04 * t3In).toFixed(4)})`;
+            missionPanel.style.pointerEvents = t3In > 0.35 ? 'auto' : 'none';
+            return;
+        }
+
+        // Mobile / short-viewport fallback: 2-screen sticky stage (1 -> 2),
+        // with matching dissolve-out on 2 and glide-in on Mission (3) without clipping stacked content
+        const t1Out = smoothstep(clamp((p - 0.04) / 0.34, 0, 1));
+        introPanel.style.opacity = String(1 - t1Out);
+        introPanel.style.transform = `translate3d(0, ${(-42 * t1Out).toFixed(1)}px, 0) scale(${(1 - 0.05 * t1Out).toFixed(4)})`;
+        introPanel.style.pointerEvents = t1Out > 0.5 ? 'none' : 'auto';
 
         if (scrollCue) {
-            const cueOpacity = 1 - clamp(p / 0.18, 0, 1);
+            const cueOpacity = 1 - clamp(p / 0.16, 0, 1);
             scrollCue.style.opacity = String(cueOpacity);
             scrollCue.style.pointerEvents = cueOpacity > 0.1 ? 'auto' : 'none';
         }
 
-        // Panel 2 (Live Impact Counter & CTAs): glides into center on p in [0.36, 0.78]
-        const tIn = smoothstep(clamp((p - 0.36) / 0.42, 0, 1));
-        impactPanel.style.opacity = String(tIn);
-        impactPanel.style.transform = `translate3d(0, ${(44 * (1 - tIn)).toFixed(1)}px, 0) scale(${(0.96 + 0.04 * tIn).toFixed(4)})`;
-        impactPanel.style.pointerEvents = tIn > 0.35 ? 'auto' : 'none';
+        const t2In = smoothstep(clamp((p - 0.32) / 0.36, 0, 1));
+        const t2Out = smoothstep(clamp((p - 0.80) / 0.20, 0, 1));
+        const p2Opacity = t2In * (1 - t2Out);
+        const p2Y = 44 * (1 - t2In) - 42 * t2Out;
+        const p2Scale = 0.96 + 0.04 * t2In - 0.05 * t2Out;
 
-        // Trigger the rolling odometer animation right as Panel 2 arrives in view
-        if (tIn > 0.25) {
+        impactPanel.style.opacity = String(p2Opacity);
+        impactPanel.style.transform = `translate3d(0, ${p2Y.toFixed(1)}px, 0) scale(${p2Scale.toFixed(4)})`;
+        impactPanel.style.pointerEvents = p2Opacity > 0.35 ? 'auto' : 'none';
+
+        if (t2In > 0.25) {
             triggerImpactCounterRoll();
+        }
+
+        if (missionPanel) {
+            const mRect = missionPanel.getBoundingClientRect();
+            const vh = window.innerHeight || 1;
+            const mProgress = smoothstep(clamp((vh - mRect.top) / (vh * 0.55), 0, 1));
+            missionPanel.style.opacity = String(mProgress);
+            missionPanel.style.transform = `translate3d(0, ${(44 * (1 - mProgress)).toFixed(1)}px, 0) scale(${(0.96 + 0.04 * mProgress).toFixed(4)})`;
+            missionPanel.style.pointerEvents = mProgress > 0.35 ? 'auto' : 'none';
         }
     }
 
@@ -793,15 +874,21 @@ function initHeroStageTransition() {
         scrollCue.addEventListener('click', () => {
             const stageTop = stage.getBoundingClientRect().top + window.pageYOffset;
             const maxScroll = Math.max(1, stage.offsetHeight - window.innerHeight);
+            const targetFraction = isThreeStage ? 0.46 : 0.72;
             window.scrollTo({
-                top: stageTop + maxScroll * 0.86,
+                top: stageTop + maxScroll * targetFraction,
                 behavior: 'smooth'
             });
         });
     }
 
     window.addEventListener('scroll', requestUpdate, { passive: true });
-    window.addEventListener('resize', requestUpdate);
+    window.addEventListener('resize', () => {
+        syncStageLayout();
+        requestUpdate();
+    });
+
+    syncStageLayout();
     updateStage();
 }
 
@@ -1664,15 +1751,465 @@ function initEcosystemStackDepth() {
     updateDepth();
 }
 
+// 13b. In the Press — Static Data List & Featured Horizontal Carousel
+// Add new press pieces to this array to automatically add slides to the homepage carousel.
+const PRESS_ARTICLES = [
+    {
+        outlet: 'Soiciety',
+        badge: 'Soiciety',
+        date: 'Dec 10, 2026',
+        title: 'A Chulalongkorn student bets ads can fund free sanitary pads',
+        excerpt: 'Student-founded Bare Minimum Media has given out more than 1,600 pads. Now it has to make the ad math work',
+        author: 'Chatwan Mongkol',
+        authorAvatar: 'assets/press-author-chatwan.png',
+        url: 'https://www.soiciety.com/p/a-bangkok-student-bets-ads-can-fund-free-sanitary-pads',
+        image: 'assets/press-soiciety.jpg'
+    }
+];
+
+function initPressShelf() {
+    const track = document.getElementById('press-shelf-track');
+    const frame = document.getElementById('press-carousel-frame');
+    const section = document.getElementById('press');
+    if (!track || !section) return;
+
+    const prevBtn = document.getElementById('press-nav-prev');
+    const nextBtn = document.getElementById('press-nav-next');
+    const dotsContainer = document.getElementById('press-carousel-dots');
+
+    const articles = Array.isArray(PRESS_ARTICLES)
+        ? PRESS_ARTICLES.filter(item => item && item.url && item.title)
+        : [];
+
+    if (articles.length === 0) {
+        section.style.display = 'none';
+        return;
+    }
+
+    const isSingle = articles.length === 1;
+    if (frame) frame.classList.toggle('is-single', isSingle);
+
+    function getDisplayDomain(rawUrl) {
+        try {
+            return new URL(rawUrl).hostname.replace(/^www\./, '');
+        } catch (_) {
+            return '';
+        }
+    }
+
+    function getInitials(name) {
+        const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+        if (parts.length === 0) return 'P';
+        if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+        return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    function createMastheadEl(item, domain) {
+        const masthead = document.createElement('div');
+        masthead.className = 'press-slide-masthead';
+
+        const name = document.createElement('span');
+        name.className = 'press-masthead-name';
+        name.textContent = item.outlet || domain || 'Press';
+        masthead.appendChild(name);
+
+        if (domain) {
+            const domEl = document.createElement('span');
+            domEl.className = 'press-masthead-domain';
+            domEl.textContent = domain;
+            masthead.appendChild(domEl);
+        }
+
+        const rule = document.createElement('span');
+        rule.className = 'press-masthead-rule';
+        rule.setAttribute('aria-hidden', 'true');
+        masthead.appendChild(rule);
+
+        return masthead;
+    }
+
+    function createAvatarFallback(name) {
+        const fallback = document.createElement('span');
+        fallback.className = 'press-author-avatar-fallback';
+        fallback.setAttribute('aria-hidden', 'true');
+        fallback.textContent = getInitials(name);
+        return fallback;
+    }
+
+    track.innerHTML = '';
+
+    articles.forEach(item => {
+        const domain = getDisplayDomain(item.url);
+
+        const slide = document.createElement('a');
+        slide.className = 'press-slide';
+        slide.href = item.url;
+        slide.target = '_blank';
+        slide.rel = 'noopener noreferrer';
+
+        // Left half: edge-to-edge photo (or masthead fallback) + top-left pill badge
+        const media = document.createElement('div');
+        media.className = 'press-slide-media';
+
+        const badgeLabel = (item.badge || item.outlet || domain || '').trim();
+        if (badgeLabel) {
+            const badge = document.createElement('span');
+            badge.className = 'press-slide-badge';
+            badge.textContent = badgeLabel;
+            media.appendChild(badge);
+        }
+
+        const imageSrc = (item.image || '').trim();
+        if (imageSrc) {
+            const img = document.createElement('img');
+            img.className = 'press-slide-img';
+            img.src = imageSrc;
+            img.alt = `${item.outlet || 'Press'} — ${item.title}`;
+            img.loading = 'lazy';
+            img.addEventListener('error', () => {
+                img.remove();
+                media.appendChild(createMastheadEl(item, domain));
+            }, { once: true });
+            media.appendChild(img);
+        } else {
+            media.appendChild(createMastheadEl(item, domain));
+        }
+
+        // Right half: date, bold headline, subtitle, author byline
+        const body = document.createElement('div');
+        body.className = 'press-slide-body';
+
+        if (item.date) {
+            const dateEl = document.createElement('div');
+            dateEl.className = 'press-slide-date';
+            dateEl.textContent = item.date;
+            body.appendChild(dateEl);
+        }
+
+        const titleEl = document.createElement('h3');
+        titleEl.className = 'press-slide-title';
+        titleEl.textContent = item.title;
+        body.appendChild(titleEl);
+
+        if (item.excerpt) {
+            const excerptEl = document.createElement('p');
+            excerptEl.className = 'press-slide-excerpt';
+            excerptEl.textContent = item.excerpt;
+            body.appendChild(excerptEl);
+        }
+
+        const authorName = (item.author || item.outlet || domain || '').trim();
+        if (authorName) {
+            const authorRow = document.createElement('div');
+            authorRow.className = 'press-slide-author';
+
+            const avatarSrc = (item.authorAvatar || '').trim();
+            if (avatarSrc) {
+                const avatar = document.createElement('img');
+                avatar.className = 'press-author-avatar';
+                avatar.src = avatarSrc;
+                avatar.alt = authorName;
+                avatar.loading = 'lazy';
+                avatar.addEventListener('error', () => {
+                    avatar.replaceWith(createAvatarFallback(authorName));
+                }, { once: true });
+                authorRow.appendChild(avatar);
+            } else {
+                authorRow.appendChild(createAvatarFallback(authorName));
+            }
+
+            const authorText = document.createElement('span');
+            authorText.textContent = authorName;
+            authorRow.appendChild(authorText);
+
+            body.appendChild(authorRow);
+        }
+
+        slide.appendChild(media);
+        slide.appendChild(body);
+        track.appendChild(slide);
+    });
+
+    // Slide dots (shown when there are 2+ articles)
+    const dotButtons = [];
+    if (dotsContainer) {
+        dotsContainer.innerHTML = '';
+        dotsContainer.hidden = isSingle;
+        if (!isSingle) {
+            articles.forEach((item, idx) => {
+                const dot = document.createElement('button');
+                dot.type = 'button';
+                dot.className = 'press-carousel-dot' + (idx === 0 ? ' is-active' : '');
+                dot.setAttribute('aria-label', `บทความที่ ${idx + 1}: ${item.title}`);
+                dot.addEventListener('click', () => goToSlide(idx));
+                dotsContainer.appendChild(dot);
+                dotButtons.push(dot);
+            });
+        }
+    }
+
+    function getCurrentIndex() {
+        const width = track.clientWidth || 1;
+        return Math.max(0, Math.min(articles.length - 1, Math.round(track.scrollLeft / width)));
+    }
+
+    function goToSlide(index) {
+        const total = articles.length;
+        const wrapped = ((index % total) + total) % total;
+        track.scrollTo({ left: wrapped * track.clientWidth, behavior: 'smooth' });
+    }
+
+    function updateControls() {
+        const currentIndex = getCurrentIndex();
+        if (prevBtn) prevBtn.disabled = isSingle;
+        if (nextBtn) nextBtn.disabled = isSingle;
+        dotButtons.forEach((dot, idx) => {
+            dot.classList.toggle('is-active', idx === currentIndex);
+            dot.setAttribute('aria-current', idx === currentIndex ? 'true' : 'false');
+        });
+    }
+
+    // Auto-swap every 5 seconds when there are 2+ press pieces
+    let autoPlayTimer = null;
+    const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function stopAutoPlay() {
+        if (autoPlayTimer) {
+            clearInterval(autoPlayTimer);
+            autoPlayTimer = null;
+        }
+    }
+
+    function startAutoPlay() {
+        if (isSingle || prefersReducedMotion) return;
+        stopAutoPlay();
+        autoPlayTimer = setInterval(() => {
+            if (document.hidden) return;
+            goToSlide(getCurrentIndex() + 1);
+        }, 5000);
+    }
+
+    function resetAutoPlay() {
+        if (isSingle || prefersReducedMotion) return;
+        startAutoPlay();
+    }
+
+    if (prevBtn) {
+        prevBtn.addEventListener('click', () => {
+            goToSlide(getCurrentIndex() - 1);
+            resetAutoPlay();
+        });
+    }
+    if (nextBtn) {
+        nextBtn.addEventListener('click', () => {
+            goToSlide(getCurrentIndex() + 1);
+            resetAutoPlay();
+        });
+    }
+
+    dotButtons.forEach(dot => {
+        dot.addEventListener('click', resetAutoPlay);
+    });
+
+    if (frame && !isSingle) {
+        frame.addEventListener('mouseenter', stopAutoPlay);
+        frame.addEventListener('mouseleave', startAutoPlay);
+        frame.addEventListener('focusin', stopAutoPlay);
+        frame.addEventListener('focusout', startAutoPlay);
+        frame.addEventListener('touchstart', stopAutoPlay, { passive: true });
+        frame.addEventListener('touchend', startAutoPlay, { passive: true });
+    }
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+            stopAutoPlay();
+        } else {
+            startAutoPlay();
+        }
+    });
+
+    track.addEventListener('scroll', updateControls, { passive: true });
+    window.addEventListener('resize', updateControls);
+    requestAnimationFrame(() => {
+        updateControls();
+        startAutoPlay();
+    });
+}
+
+// 13c. Community Voices — Static Online Comments & 2-Row Opposite Marquee
+// For privacy, usernames are automatically masked to "<initial>XXX".
+const ONLINE_COMMENTS = [
+    {
+        initial: 'ฟ',
+        platform: 'TikTok',
+        sourceLabel: 'ความคิดเห็นบน TikTok',
+        text: 'ไปใช้มาแล้วค่ะ ดีมากกกก เดินสยามอยู่เป็นเมนกระทันหันไม่ต้องหาซื้อผ้าอนามัยยกแพคเกือบร้อย',
+        tone: 'rose'
+    },
+    {
+        initial: 'P',
+        platform: 'TikTok',
+        sourceLabel: 'ความคิดเห็นบน TikTok',
+        text: 'เค้าไปใช้แล้ว ดีมากๆค่ะ จริงๆมศว บางตึกมีเก๊ะชั้นเล็กๆไว้ใส่ผ้าอนามัยฟรี แต่ก็ไม่มีใครมาเติมนานแล้ว ตู้นี้ตอบโจทย์สำหรับคนที่มากะทันหันมาก 🥰🥰',
+        tone: 'charcoal'
+    },
+    {
+        initial: 'M',
+        platform: 'TikTok',
+        sourceLabel: 'ความคิดเห็นบน TikTok',
+        text: 'ช่วยชีวิตสาวๆมากค่ะ ทำต่อไปนะคะ 🥺',
+        tone: 'sand'
+    },
+    {
+        initial: 'P',
+        platform: 'TikTok',
+        sourceLabel: 'ความคิดเห็นบน TikTok',
+        text: 'หนูอยู่มศวประสานมิตรนะคะ ผ่านมาเจอก็เอ่ หน้าตาตู้คุ้นๆ สรุปมาเปิดที่มศวประสานมิตร ที่แรกเลยด้วยก้อึ้งไปอีก แต่วันนั้นจำได้ดีเลยค่ะ สิ่งที่หนูเห็นคือ พี่ผู้หญิงหน้าตู้ 2-3 คน มีพี่ผู้หญิงคนนึง ยืนกดแล้วเหมือนแบบพอได้ผ้าอนามัยมา เขารู้สึกว้าวกันมากๆ หันมาเห้ย สุดยอดกัน ท่าทางดีใจมากๆ น่าเอ็นดูมากเลยค่ะ5615555 ขอบคุณมากๆจริงๆนะคะ 🙌🏻',
+        tone: 'blush'
+    },
+    {
+        initial: '珍',
+        platform: 'TikTok',
+        sourceLabel: 'ความคิดเห็นบน TikTok',
+        text: 'สนับสนุนไอเดียนี้มากๆ บางคนไม่มีเงินซื้อผ้าอนามัยจริงๆนะ มันเป็นภาษีผู้หญิงที่ต้องจ่ายทุกเดือน',
+        tone: 'sage'
+    },
+    {
+        initial: 'บ',
+        platform: 'TikTok',
+        sourceLabel: 'ความคิดเห็นบน TikTok',
+        text: 'ชอบไอเดียนี้มากเลยค่ะ ยอมรับว่าแต่ละเดือนเสียผ้าอนามัยไปเยอะมากกก สนับสนุนนะคะ',
+        tone: 'rose'
+    }
+];
+
+function initOnlineCommentsMarquee() {
+    const row1Track = document.getElementById('voices-track-row-1');
+    const row2Track = document.getElementById('voices-track-row-2');
+    const section = document.getElementById('community-voices');
+    if (!row1Track || !row2Track || !section) return;
+
+    const items = Array.isArray(ONLINE_COMMENTS)
+        ? ONLINE_COMMENTS.filter(item => item && item.text)
+        : [];
+
+    if (items.length === 0) {
+        section.style.display = 'none';
+        return;
+    }
+
+    const avatarTones = ['rose', 'charcoal', 'sand', 'blush', 'sage'];
+
+    function extractInitial(raw) {
+        const cleaned = String(raw || '').trim();
+        if (!cleaned) return 'U';
+        const chars = Array.from(cleaned);
+        const first = chars.find(ch => /[\p{L}\p{N}]/u.test(ch)) || chars[0];
+        return /^[a-z]$/.test(first) ? first.toUpperCase() : first;
+    }
+
+    function formatMaskedName(item) {
+        const initial = extractInitial(item.initial || item.name);
+        return { initial, masked: `${initial}XXX` };
+    }
+
+    function getPlatformIconClass(platform) {
+        const key = String(platform || '').toLowerCase();
+        if (key.includes('instagram') || key === 'ig') return 'fab fa-instagram';
+        if (key.includes('facebook') || key === 'fb') return 'fab fa-facebook';
+        if (key.includes('twitter') || key === 'x') return 'fab fa-x-twitter';
+        if (key.includes('line')) return 'fab fa-line';
+        return 'fab fa-tiktok';
+    }
+
+    function createVoiceCard(item, idx) {
+        const { initial, masked } = formatMaskedName(item);
+        const tone = item.tone || avatarTones[idx % avatarTones.length];
+
+        const card = document.createElement('article');
+        card.className = 'voice-card';
+
+        const header = document.createElement('div');
+        header.className = 'voice-card-header';
+
+        const avatar = document.createElement('div');
+        avatar.className = `voice-avatar voice-avatar--${tone}`;
+        avatar.setAttribute('aria-hidden', 'true');
+        avatar.textContent = initial;
+
+        const meta = document.createElement('div');
+        meta.className = 'voice-user-meta';
+
+        const nameEl = document.createElement('span');
+        nameEl.className = 'voice-username';
+        nameEl.textContent = masked;
+
+        const platformEl = document.createElement('span');
+        platformEl.className = 'voice-platform';
+        const icon = document.createElement('i');
+        icon.className = getPlatformIconClass(item.platform);
+        icon.setAttribute('aria-hidden', 'true');
+        platformEl.appendChild(icon);
+        platformEl.appendChild(document.createTextNode(item.sourceLabel || item.platform || 'Online'));
+
+        meta.appendChild(nameEl);
+        meta.appendChild(platformEl);
+
+        header.appendChild(avatar);
+        header.appendChild(meta);
+
+        const textEl = document.createElement('p');
+        textEl.className = 'voice-text';
+        textEl.textContent = item.text;
+
+        card.appendChild(header);
+        card.appendChild(textEl);
+        return card;
+    }
+
+    function populateRow(trackEl, rowItems) {
+        trackEl.innerHTML = '';
+        if (rowItems.length === 0) return;
+
+        // Ensure each half-group has at least 6 cards so wide screens never show a seam
+        const repeatCount = Math.max(2, Math.ceil(6 / rowItems.length));
+
+        const buildGroup = (isClone) => {
+            const group = document.createElement('div');
+            group.className = 'voices-marquee-group';
+            if (isClone) group.setAttribute('aria-hidden', 'true');
+
+            for (let r = 0; r < repeatCount; r++) {
+                rowItems.forEach((item, idx) => {
+                    group.appendChild(createVoiceCard(item, idx));
+                });
+            }
+            return group;
+        };
+
+        trackEl.appendChild(buildGroup(false));
+        trackEl.appendChild(buildGroup(true));
+    }
+
+    const midpoint = Math.ceil(items.length / 2);
+    const row1Items = items.slice(0, midpoint);
+    const row2Items = items.slice(midpoint);
+
+    populateRow(row1Track, row1Items);
+    populateRow(row2Track, row2Items.length > 0 ? row2Items : row1Items);
+}
+
 // 14. Document Ready Hook
 document.addEventListener('DOMContentLoaded', async () => {
     // Load impact counter stats and 2-screen hero transition on home page
     initHeroStageTransition();
     initImpactCounter();
 
-    // Draw continuous step arrows and sticky stack depth on home page
+    // Draw continuous step arrows, sticky stack depth, community voices, and press shelf on home page
     initHowItWorksConnectors();
     initEcosystemStackDepth();
+    initOnlineCommentsMarquee();
+    initPressShelf();
 
     // Load Bare Minimum's Partner marketplace on advertisers page
     initPartnerMarketplace();
