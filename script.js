@@ -543,6 +543,8 @@ function initTabScrollAnimation() {
     const tabList = document.querySelector('.scroll-tabs-list');
     if (tabItems.length === 0 || contentCards.length === 0) return;
 
+    let lastActiveIdx = -1;
+
     function updateTabScroll() {
         const viewportHeight = window.innerHeight;
         const targetLine = viewportHeight * 0.45; // Focus line at 45% of viewport height
@@ -563,6 +565,9 @@ function initTabScrollAnimation() {
             }
         });
 
+        const activeChanged = activeIdx !== lastActiveIdx;
+        lastActiveIdx = activeIdx;
+
         // Update active classes
         contentCards.forEach((card, idx) => {
             if (idx === activeIdx) {
@@ -580,15 +585,23 @@ function initTabScrollAnimation() {
             if (idx === activeIdx) {
                 tab.classList.add('active');
                 
-                // Scroll the mobile horizontal tab bar to keep active tab centered
-                if (isMobile && tabList) {
-                    const tabRect = tab.getBoundingClientRect();
-                    const listRect = tabList.getBoundingClientRect();
-                    const scrollLeftOffset = tab.offsetLeft - (listRect.width / 2) + (tabRect.width / 2);
-                    tabList.scrollTo({
-                        left: scrollLeftOffset,
-                        behavior: 'smooth'
-                    });
+                // Keep the active title visible as cards move up (vertical on desktop, horizontal on mobile)
+                if (activeChanged && tabList) {
+                    if (isMobile) {
+                        const tabRect = tab.getBoundingClientRect();
+                        const listRect = tabList.getBoundingClientRect();
+                        const scrollLeftOffset = tab.offsetLeft - (listRect.width / 2) + (tabRect.width / 2);
+                        tabList.scrollTo({
+                            left: Math.max(0, scrollLeftOffset),
+                            behavior: 'smooth'
+                        });
+                    } else if (tabList.scrollHeight > tabList.clientHeight) {
+                        const scrollTopOffset = tab.offsetTop - (tabList.clientHeight / 2) + (tab.offsetHeight / 2);
+                        tabList.scrollTo({
+                            top: Math.max(0, scrollTopOffset),
+                            behavior: 'smooth'
+                        });
+                    }
                 }
 
                 // Calculate progress within this card
