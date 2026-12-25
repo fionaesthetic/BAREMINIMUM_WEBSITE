@@ -1777,6 +1777,19 @@ const PRESS_ARTICLES = [
         image: 'assets/press-connectthedots.jpg',
         imageFit: 'contain',
         imageBg: '#faf8f6'
+    },
+    {
+        outlet: 'MIRROR Thailand',
+        badge: 'MIRROR Thailand',
+        date: 'Dec 25, 2026',
+        title: 'ตู้กดผ้าอนามัยฟรีจาก ‘Bare Minimum Media’ สตาร์ทอัพของสาวไทยวัย 20 ที่เปิดให้แบรนด์ซื้อโฆษณาเพื่อมอบผ้าอนามัยฟรี',
+        excerpt: '‘Bare Minimum Media’ สร้าง ‘ตู้กดผ้าอนามัยฟรี’ ไปวางตามห้องน้ำสาธารณะ จากแพสชันของผู้ก่อตั้งอย่าง ข้าวปั้น-ปัญญวีร์ พงษ์ดนตรี ที่มองว่า “ผ้าอนามัยฟรี ควรเป็นสวัสดิการพื้นฐานที่ผู้หญิงทุกคนควรได้รับแบบไม่มีข้อแม้”',
+        author: 'Patchsita Paibulsiri',
+        authorAvatar: 'assets/press-author-patchsita.jpg',
+        url: 'https://mirrorthailand.com/movinon/movement/103536',
+        image: 'assets/press-mirrorthailand.jpg',
+        imageFit: 'contain',
+        imageBg: '#e8c2d0'
     }
 ];
 
