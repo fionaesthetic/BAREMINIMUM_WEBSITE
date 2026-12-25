@@ -163,7 +163,7 @@
     }
 
     function getSubmissionCountdown(b) {
-        if (!b || b.slot_status !== 'booked') return null;
+        if (!b || (b.slot_status !== 'booked' && b.slot_status !== 'reserved')) return null;
         const hasPaid = b.payment_status === 'paid' || b.payment_status === 'deposit';
         const hasVideo = b.video_ad_status === 'uploaded' && Boolean(b.video_ad_url);
         if (hasPaid && hasVideo) return null;
