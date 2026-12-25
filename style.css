@@ -6737,6 +6737,118 @@ a.partner-contact-card:hover {
     color: #ffffff;
 }
 
+.ss-corp-pay-breakdown {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.ss-corp-pay-badge {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--color-accent);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.ss-corp-pay-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 0.9rem;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.ss-corp-pay-item.is-transfer {
+    background: rgba(246, 211, 101, 0.12);
+    border-color: rgba(246, 211, 101, 0.35);
+}
+
+.ss-corp-pay-item.is-wht {
+    background: rgba(229, 168, 158, 0.12);
+    border-color: rgba(229, 168, 158, 0.32);
+}
+
+.ss-corp-pay-label {
+    display: block;
+    font-size: 0.8rem;
+    color: rgba(246, 244, 240, 0.82);
+}
+
+.ss-corp-pay-amount {
+    display: block;
+    font-family: var(--font-heading);
+    font-size: 1.32rem;
+    font-weight: 800;
+    line-height: 1.2;
+    margin: 0.15rem 0;
+    color: #ffffff;
+}
+
+.ss-corp-pay-item.is-transfer .ss-corp-pay-amount {
+    color: #F6D365;
+}
+
+.ss-corp-pay-item.is-wht .ss-corp-pay-amount {
+    color: #f3c4bc;
+}
+
+.ss-corp-pay-note {
+    display: block;
+    font-size: 0.75rem;
+    color: rgba(246, 244, 240, 0.68);
+}
+
+.ss-corp-pay-summary {
+    background: #faf6f4;
+    border: 1px solid rgba(212, 140, 127, 0.32);
+    border-radius: 14px;
+    padding: 0.85rem 1rem;
+    margin-bottom: 0.85rem;
+}
+
+.ss-corp-pay-summary-title {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #8f483d;
+    margin-bottom: 0.55rem;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.ss-corp-pay-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.6rem;
+}
+
+.ss-corp-pay-summary-grid span {
+    display: block;
+    font-size: 0.74rem;
+    color: #666666;
+    margin-bottom: 0.15rem;
+}
+
+.ss-corp-pay-summary-grid strong {
+    font-family: var(--font-heading);
+    font-size: 1.02rem;
+    color: #222222;
+}
+
+@media (max-width: 560px) {
+    .ss-corp-pay-summary-grid {
+        grid-template-columns: 1fr;
+        gap: 0.5rem;
+    }
+}
+
 .ss-save-code-box {
     font-size: 0.86rem;
     color: rgba(246, 244, 240, 0.85);

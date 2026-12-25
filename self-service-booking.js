@@ -3015,6 +3015,23 @@
         const payments = Array.isArray(b.payments) ? b.payments : [];
         const hasPaidAny = b.payment_status === 'paid' || b.payment_status === 'deposit';
 
+        // Corporate (นิติบุคคล) withholding tax breakdown
+        const isCorporate = !b.wht_exempt && Number(b.wht_rate || 0) > 0;
+        const whtRate = Number(b.wht_rate) || 2;
+        const totalAmt = roundMoney(Number(b.total_amount) || 0);
+        const whtTotal = isCorporate ? roundMoney(Number(b.wht_amount) || 0) : 0;
+        const whtCredited = roundMoney(Number(b.wht_credited_amount) || 0);
+        const remainingGross = roundMoney(Math.max(0, Number(b.remaining_balance) || 0));
+        const netPayableTotal = roundMoney(Math.max(0, Number(b.net_payable) || (totalAmt - whtTotal)));
+
+        const whtDueNow = isCorporate
+            ? (b.payment_status === 'paid' ? whtTotal : roundMoney(Math.max(0, whtTotal - whtCredited)))
+            : 0;
+        const cashTransferDueNow = isCorporate
+            ? (b.payment_status === 'paid' ? netPayableTotal : roundMoney(Math.max(0, remainingGross - whtDueNow)))
+            : (b.payment_status === 'paid' ? totalAmt : remainingGross);
+        const grossDueNow = b.payment_status === 'paid' ? totalAmt : remainingGross;
+
         return `
             ${renderActiveCampaignBanner(b)}
 
@@ -3066,8 +3083,33 @@
                         </div>
                     ` : `<p style="font-size:0.86rem;color:rgba(246,244,240,0.85);">กรุณาติดต่อทีมงานที่ hello@bareminimum.co.th เพื่อขอเลขที่บัญชีโอนเงิน</p>`}
 
+                    ${isCorporate ? `
+                        <div class="ss-corp-pay-breakdown">
+                            <div class="ss-corp-pay-badge"><i class="fas fa-building"></i> สรุปยอดชำระสำหรับนิติบุคคล (หัก ณ ที่จ่าย ${whtRate}%)</div>
+                            <div class="ss-corp-pay-item is-transfer">
+                                <div>
+                                    <span class="ss-corp-pay-label">${b.payment_status === 'paid' ? 'ยอดโอนเข้าบัญชีสุทธิ (หลังหัก ณ ที่จ่าย)' : 'ยอดที่ต้องโอนเข้าบัญชี (สุทธิ)'}</span>
+                                    <strong class="ss-corp-pay-amount">฿${formatTHB(cashTransferDueNow)}</strong>
+                                    <small class="ss-corp-pay-note">ยอดรวม ฿${formatTHB(grossDueNow)} − หัก ณ ที่จ่าย ฿${formatTHB(whtDueNow)}</small>
+                                </div>
+                                ${b.payment_status !== 'paid' && cashTransferDueNow > 0 ? `
+                                    <button type="button" class="ss-copy-btn" data-ss-copy="${escapeHtml(cashTransferDueNow.toFixed(2))}">
+                                        <i class="far fa-copy"></i> คัดลอกยอด
+                                    </button>
+                                ` : ''}
+                            </div>
+                            <div class="ss-corp-pay-item is-wht">
+                                <div>
+                                    <span class="ss-corp-pay-label">ยอดหักภาษี ณ ที่จ่าย (${whtRate}% · 50 ทวิ)</span>
+                                    <strong class="ss-corp-pay-amount">฿${formatTHB(whtDueNow)}</strong>
+                                    <small class="ss-corp-pay-note">ออกหนังสือรับรอง 50 ทวิ และแนบไฟล์ด้านขวา</small>
+                                </div>
+                            </div>
+                        </div>
+                    ` : ''}
+
                     <div class="ss-money-overview">
-                        <div><span>ยอดรวมแคมเปญ</span><strong>฿${formatTHB(b.total_amount)}</strong></div>
+                        <div><span>${isCorporate ? 'ยอดรวมก่อนหักภาษี' : 'ยอดรวมแคมเปญ'}</span><strong>฿${formatTHB(b.total_amount)}</strong></div>
                         <div><span>ชำระแล้ว</span><strong style="color:#6ee7b7;">฿${formatTHB(b.settled_amount)}</strong></div>
                         <div><span>ยอดคงเหลือ</span><strong style="color:#F6D365;">฿${formatTHB(b.remaining_balance)}</strong></div>
                     </div>
@@ -3082,10 +3124,30 @@
                     ${(!isPaymentLocked(b) && (b.payment_status !== 'paid' || state.editingPaymentId > 0)) ? `
                         <div class="ss-card-simple-title">${state.editingPaymentId > 0 ? 'แก้ไขหลักฐานการชำระเงิน' : (b.payment_status === 'deposit' ? 'แนบหลักฐานการชำระเงินส่วนที่เหลือ' : 'แนบหลักฐานการชำระเงินเต็มจำนวน')}</div>
 
+                        ${isCorporate ? `
+                            <div class="ss-corp-pay-summary">
+                                <div class="ss-corp-pay-summary-title"><i class="fas fa-building"></i> รายละเอียดยอดสำหรับนิติบุคคล</div>
+                                <div class="ss-corp-pay-summary-grid">
+                                    <div>
+                                        <span>ยอดที่ต้องโอนเข้าบัญชี</span>
+                                        <strong style="color:#065f46;">฿${formatTHB(cashTransferDueNow)}</strong>
+                                    </div>
+                                    <div>
+                                        <span>ยอดหัก ณ ที่จ่าย (${whtRate}%)</span>
+                                        <strong style="color:#9f4c40;">฿${formatTHB(whtDueNow)}</strong>
+                                    </div>
+                                    <div>
+                                        <span>รวมมูลค่าแคมเปญ</span>
+                                        <strong>฿${formatTHB(grossDueNow)}</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        ` : ''}
+
                         <div class="ss-upload-hero">
                             ${state.paySlipURL
                     ? `<div class="ss-upload-done"><i class="fas fa-check-circle"></i> แนบหลักฐานการชำระเงินแล้ว: <a href="${escapeHtml(state.paySlipURL)}" target="_blank" rel="noopener noreferrer">${escapeHtml(state.paySlipName || 'ดูหลักฐานการชำระเงิน')}</a></div>`
-                    : `<div class="ss-upload-prompt">1. อัปโหลดหลักฐานการชำระเงิน (JPG / PNG / PDF) *</div>`}
+                    : `<div class="ss-upload-prompt">1. อัปโหลดหลักฐานการชำระเงิน (JPG / PNG / PDF) *${isCorporate ? ` <small style="display:block;font-weight:500;color:#666;">ยอดโอนสุทธิ ฿${formatTHB(cashTransferDueNow)}</small>` : ''}</div>`}
                             <label class="ss-upload-cta">
                                 <i class="fas fa-cloud-upload-alt"></i> ${state.uploadingSlip ? 'กำลังอัปโหลด...' : (state.paySlipURL ? 'เปลี่ยนไฟล์หลักฐานการชำระเงิน' : 'เลือกไฟล์หลักฐานการชำระเงิน')}
                                 <input type="file" id="ss-slip-file" accept=".jpg,.jpeg,.png,.webp,.pdf" hidden ${state.uploadingSlip ? 'disabled' : ''}>
@@ -3096,7 +3158,7 @@
                         <div class="ss-upload-hero" style="margin-top: 0.75rem;">
                             ${state.payWHTDocURL
                         ? `<div class="ss-upload-done"><i class="fas fa-check-circle"></i> แนบ 50 ทวิ แล้ว: <a href="${escapeHtml(state.payWHTDocURL)}" target="_blank" rel="noopener noreferrer">${escapeHtml(state.payWHTDocName || 'ดูไฟล์ 50 ทวิ')}</a></div>`
-                        : `<div class="ss-upload-prompt">2. อัปโหลดหนังสือรับรองหัก ณ ที่จ่าย 50 ทวิ (JPG / PNG / PDF) * <small style="display:block;font-weight:500;color:#666;">บังคับแนบสำหรับนิติบุคคล (หัก ณ ที่จ่าย ${b.wht_rate || 2}%)</small></div>`}
+                        : `<div class="ss-upload-prompt">2. อัปโหลดหนังสือรับรองหัก ณ ที่จ่าย 50 ทวิ (JPG / PNG / PDF) * <small style="display:block;font-weight:500;color:#666;">บังคับแนบสำหรับนิติบุคคล — ยอดหัก ณ ที่จ่าย ${whtRate}% จำนวน ฿${formatTHB(whtDueNow)}</small></div>`}
                             <label class="ss-upload-cta">
                                 <i class="fas fa-file-upload"></i> ${state.uploadingWHT ? 'กำลังอัปโหลด...' : (state.payWHTDocURL ? 'เปลี่ยนไฟล์ 50 ทวิ' : 'เลือกไฟล์หนังสือรับรอง 50 ทวิ')}
                                 <input type="file" id="ss-wht-file" accept=".jpg,.jpeg,.png,.webp,.pdf" hidden ${state.uploadingWHT ? 'disabled' : ''}>
@@ -3173,10 +3235,13 @@
                             ${payments.map(p => `
                                 <div class="ss-payment-row">
                                     <div>
-                                        <strong>฿${formatTHB(p.amount)}</strong> (${escapeHtml(p.payment_type)})
+                                        <strong>โอน ฿${formatTHB(p.amount)}</strong>${Number(p.wht_amount || 0) > 0 ? ` · <span style="color:#9f4c40;font-weight:600;">หัก ณ ที่จ่าย ฿${formatTHB(p.wht_amount)}</span>` : ''} (${escapeHtml(p.payment_type)})
                                         <div class="ss-payment-row-sub">${escapeHtml(new Date(p.payment_date).toLocaleString('th-TH'))}</div>
                                     </div>
-                                    ${p.slip_url ? `<a href="${escapeHtml(p.slip_url)}" target="_blank" rel="noopener noreferrer">ดูหลักฐานการชำระเงิน</a>` : ''}
+                                    <div style="display:flex;gap:0.65rem;flex-wrap:wrap;align-items:center;">
+                                        ${p.slip_url ? `<a href="${escapeHtml(p.slip_url)}" target="_blank" rel="noopener noreferrer">ดูสลิป</a>` : ''}
+                                        ${p.wht_doc_url ? `<a href="${escapeHtml(p.wht_doc_url)}" target="_blank" rel="noopener noreferrer">ดู 50 ทวิ</a>` : ''}
+                                    </div>
                                 </div>
                             `).join('')}
                         </div>
