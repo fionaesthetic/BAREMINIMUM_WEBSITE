@@ -2164,7 +2164,7 @@ strong {
     flex: 1;
     position: sticky;
     top: 96px;
-    height: auto;
+    height: calc(100vh - 116px);
     max-height: calc(100vh - 116px);
     overflow: hidden;
     display: flex;
@@ -2175,8 +2175,10 @@ strong {
 .sticky-tab-wrapper {
     display: flex;
     flex-direction: column;
+    height: 100%;
     max-height: 100%;
     min-height: 0;
+    overflow: hidden;
 }
 
 .tab-scroll-left .section-header {
@@ -2201,7 +2203,7 @@ strong {
     border-left: 2px solid rgba(34, 34, 34, 0.08);
     padding-left: 1.5rem;
     padding-bottom: 1.5rem;
-    flex: 1 1 auto;
+    flex: 1 1 0%;
     min-height: 0;
     overflow-y: auto;
     scrollbar-width: none;
@@ -3409,12 +3411,19 @@ strong {
         top: 70px !important;
         z-index: 100 !important;
         width: 100% !important;
+        height: auto !important;
         background-color: var(--color-primary) !important;
         padding: 1rem 0 !important;
         margin-bottom: 0 !important;
         max-height: none !important;
         overflow: visible !important;
         border-bottom: 1px solid var(--border-light) !important;
+    }
+
+    .sticky-tab-wrapper {
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
     }
 
     .tab-scroll-left .section-header {
