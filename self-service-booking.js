@@ -169,23 +169,30 @@
         if (hasPaid && hasVideo) return null;
 
         const windowDays = Number(state.submissionDeadlineDays) || 7;
-        const candidates = [];
-        if (b.created_at) {
-            const createdDate = new Date(b.created_at);
-            if (!Number.isNaN(createdDate.getTime())) {
-                candidates.push(new Date(createdDate.getTime() + windowDays * 24 * 60 * 60 * 1000));
+        let deadline = null;
+        if (b.submission_deadline && /^\d{4}-\d{2}-\d{2}$/.test(String(b.submission_deadline).trim())) {
+            deadline = new Date(`${String(b.submission_deadline).trim()}T23:59:59+07:00`);
+        } else {
+            const candidates = [];
+            if (b.created_at) {
+                const createdDate = new Date(b.created_at);
+                if (!Number.isNaN(createdDate.getTime())) {
+                    candidates.push(new Date(createdDate.getTime() + windowDays * 24 * 60 * 60 * 1000));
+                }
             }
-        }
-        if (b.start_date) {
-            const cutoffDay = addDays(parseISO(b.start_date), -windowDays);
-            candidates.push(new Date(`${toISO(cutoffDay)}T23:59:59+07:00`));
-        }
-        if (candidates.length === 0) return null;
+            if (b.start_date) {
+                const cutoffDay = addDays(parseISO(b.start_date), -windowDays);
+                candidates.push(new Date(`${toISO(cutoffDay)}T23:59:59+07:00`));
+            }
+            if (candidates.length === 0) return null;
 
-        candidates.sort((a, c) => a.getTime() - c.getTime());
-        const deadline = candidates[0];
+            candidates.sort((a, c) => a.getTime() - c.getTime());
+            deadline = candidates[0];
+        }
         const diffMs = deadline.getTime() - Date.now();
-        const deadlineISO = toISO(deadline);
+        const deadlineISO = b.submission_deadline && /^\d{4}-\d{2}-\d{2}$/.test(String(b.submission_deadline).trim())
+            ? String(b.submission_deadline).trim()
+            : toISO(deadline);
 
         const missing = [];
         if (!hasPaid) missing.push('หลักฐานการชำระเงิน');
